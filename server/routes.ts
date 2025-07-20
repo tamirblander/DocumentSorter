@@ -116,6 +116,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const results = [];
+      
+      // Get existing folders to help with categorization
+      const existingFolders = await storage.getAllFolders();
+      const folderInfo = existingFolders.map(f => ({ name: f.name, color: f.color }));
 
       for (const file of files) {
         try {
@@ -123,8 +127,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const buffer = fs.readFileSync(file.path);
           const extractedText = await extractTextFromPDF(buffer);
 
-          // Categorize document using OpenAI
-          const categoryResult = await categorizeDocument(extractedText);
+          // Categorize document using OpenAI with existing folder context
+          const categoryResult = await categorizeDocument(extractedText, folderInfo);
 
           // Find or create folder
           let folder = await storage.getFolderByName(categoryResult.folderName);

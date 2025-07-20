@@ -12,7 +12,7 @@ export interface CategoryResult {
   folderColor: string;
 }
 
-export async function categorizeDocument(extractedText: string): Promise<CategoryResult> {
+export async function categorizeDocument(extractedText: string, existingFolders: Array<{name: string, color: string}> = []): Promise<CategoryResult> {
   try {
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
@@ -20,6 +20,10 @@ export async function categorizeDocument(extractedText: string): Promise<Categor
         {
           role: "system",
           content: `You are a document categorization expert. Analyze the given document text and determine the most appropriate category and folder name for organization.
+
+IMPORTANT: If there are existing folders that could fit this document, you MUST use one of them instead of creating a new folder. Only create a new folder if none of the existing folders are appropriate.
+
+${existingFolders.length > 0 ? `\nEXISTING FOLDERS:\n${existingFolders.map(f => `- "${f.name}" (${f.color})`).join('\n')}\n\nYou should STRONGLY prefer using one of these existing folders if the document fits. For example, if there's already a "Resumes" folder and this document is a resume or CV, use "Resumes" as the folderName.` : ''}
 
 Consider these common document types:
 - Tax Documents (municipal tax, property tax, income tax, etc.)
@@ -29,7 +33,7 @@ Consider these common document types:
 - Medical Records (medical reports, prescriptions, test results)
 - Utility Bills (electricity, water, gas, internet, phone bills)
 - Legal Documents (contracts, agreements, legal notices)
-- Employment Documents (pay stubs, employment contracts, HR documents)
+- Employment Documents (pay stubs, employment contracts, HR documents, resumes, CVs)
 - Investment Documents (brokerage statements, investment reports)
 - Personal Documents (identification, certificates, warranties)
 
@@ -41,7 +45,7 @@ Respond with JSON in this exact format:
   "folderColor": "#1a73e8"
 }
 
-Choose appropriate colors:
+Choose appropriate colors (use existing folder color if using existing folder):
 - Tax Documents: #ea4335 (red)
 - Insurance: #fbbc04 (yellow) 
 - Bank/Financial: #34a853 (green)

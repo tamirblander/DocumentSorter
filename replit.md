@@ -44,9 +44,10 @@ Preferred communication style: Simple, everyday language.
 ### File Processing Pipeline
 1. **Upload**: PDF files received via multipart form data
 2. **Storage**: Files stored in local uploads directory
-3. **Text Extraction**: PDF content extracted using pdf-parse library
-4. **AI Categorization**: OpenAI API analyzes extracted text to determine category and suggest folder
-5. **Database Storage**: Document metadata and extracted text stored in database
+3. **Text Extraction**: PDF content extracted using pdf-parse-fork library
+4. **Existing Folder Check**: System retrieves all existing folders before categorization
+5. **AI Categorization**: OpenAI API analyzes extracted text with context of existing folders, strongly preferring to use existing folders over creating new ones
+6. **Database Storage**: Document metadata and extracted text stored in database
 
 ### Authentication & Authorization
 Currently uses basic session-based approach with connect-pg-simple for session storage. No complex user authentication system implemented yet.
@@ -60,10 +61,12 @@ Currently uses basic session-based approach with connect-pg-simple for session s
 ## Data Flow
 
 1. **Document Upload**: User selects PDF files through drag-and-drop interface
-2. **Processing**: Files are uploaded to server, text is extracted, and AI categorization occurs
-3. **Storage**: Document metadata is stored in database, files saved to disk
-4. **Organization**: Documents are automatically assigned to folders based on AI analysis
-5. **Display**: Frontend displays organized folders and documents with real-time updates
+2. **Processing**: Files are uploaded to server, text is extracted
+3. **Smart Categorization**: AI analyzes document content with awareness of existing folders, preferring to use existing folders over creating new ones (e.g., multiple resumes go to same "Resumes" folder)
+4. **Storage**: Document metadata is stored in database, files saved to disk
+5. **Organization**: Documents are automatically assigned to folders based on intelligent AI analysis
+6. **Management**: Users can view PDFs in browser, download documents, and delete documents/folders
+7. **Display**: Frontend displays organized folders and documents with real-time updates
 
 ## External Dependencies
 
