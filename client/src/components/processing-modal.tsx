@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { RefreshCw } from "lucide-react";
 
@@ -23,7 +23,10 @@ export function ProcessingModal({ isOpen, filename, onComplete }: ProcessingModa
 
   return (
     <Dialog open={isOpen} onOpenChange={() => {}}>
-      <DialogContent className="max-w-sm" hideCloseButton>
+      <DialogContent className="max-w-sm">
+        <DialogHeader className="sr-only">
+          <DialogTitle>Processing Document</DialogTitle>
+        </DialogHeader>
         <div className="text-center p-2">
           <div className="w-16 h-16 bg-blue-600 bg-opacity-10 rounded-full flex items-center justify-center mx-auto mb-4">
             <RefreshCw className="w-8 h-8 text-blue-600 animate-spin" />
