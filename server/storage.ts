@@ -1,4 +1,6 @@
 import { folders, documents, type Folder, type Document, type InsertFolder, type InsertDocument } from "@shared/schema";
+import { db } from "./db";
+import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
   // Folder operations
@@ -16,91 +18,85 @@ export interface IStorage {
   getFolderWithDocumentCount(): Promise<(Folder & { documentCount: number })[]>;
 }
 
-export class MemStorage implements IStorage {
-  private folders: Map<number, Folder>;
-  private documents: Map<number, Document>;
-  private currentFolderId: number;
-  private currentDocumentId: number;
-
-  constructor() {
-    this.folders = new Map();
-    this.documents = new Map();
-    this.currentFolderId = 1;
-    this.currentDocumentId = 1;
-  }
-
+export class DatabaseStorage implements IStorage {
   async getAllFolders(): Promise<Folder[]> {
-    return Array.from(this.folders.values());
+    return await db.select().from(folders).orderBy(desc(folders.updatedAt));
   }
 
   async getFolderById(id: number): Promise<Folder | undefined> {
-    return this.folders.get(id);
+    const [folder] = await db.select().from(folders).where(eq(folders.id, id));
+    return folder || undefined;
   }
 
   async getFolderByName(name: string): Promise<Folder | undefined> {
-    return Array.from(this.folders.values()).find(folder => folder.name === name);
+    const [folder] = await db.select().from(folders).where(eq(folders.name, name));
+    return folder || undefined;
   }
 
   async createFolder(insertFolder: InsertFolder): Promise<Folder> {
-    const id = this.currentFolderId++;
-    const now = new Date();
-    const folder: Folder = {
-      ...insertFolder,
-      id,
-      createdAt: now,
-      updatedAt: now,
-    };
-    this.folders.set(id, folder);
+    const [folder] = await db
+      .insert(folders)
+      .values(insertFolder)
+      .returning();
     return folder;
   }
 
   async updateFolder(id: number, updates: Partial<InsertFolder>): Promise<Folder | undefined> {
-    const folder = this.folders.get(id);
-    if (!folder) return undefined;
-
-    const updatedFolder: Folder = {
-      ...folder,
-      ...updates,
-      updatedAt: new Date(),
-    };
-    this.folders.set(id, updatedFolder);
-    return updatedFolder;
+    const [folder] = await db
+      .update(folders)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(folders.id, id))
+      .returning();
+    return folder || undefined;
   }
 
   async getDocumentsByFolderId(folderId: number): Promise<Document[]> {
-    return Array.from(this.documents.values())
-      .filter(doc => doc.folderId === folderId)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return await db
+      .select()
+      .from(documents)
+      .where(eq(documents.folderId, folderId))
+      .orderBy(desc(documents.createdAt));
   }
 
   async getDocumentById(id: number): Promise<Document | undefined> {
-    return this.documents.get(id);
+    const [document] = await db.select().from(documents).where(eq(documents.id, id));
+    return document || undefined;
   }
 
   async createDocument(insertDocument: InsertDocument): Promise<Document> {
-    const id = this.currentDocumentId++;
-    const document: Document = {
-      ...insertDocument,
-      id,
-      createdAt: new Date(),
-    };
-    this.documents.set(id, document);
+    const [document] = await db
+      .insert(documents)
+      .values(insertDocument)
+      .returning();
     return document;
   }
 
   async getRecentDocuments(limit: number = 10): Promise<Document[]> {
-    return Array.from(this.documents.values())
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-      .slice(0, limit);
+    return await db
+      .select()
+      .from(documents)
+      .orderBy(desc(documents.createdAt))
+      .limit(limit);
   }
 
   async getFolderWithDocumentCount(): Promise<(Folder & { documentCount: number })[]> {
-    const folders = await this.getAllFolders();
-    return folders.map(folder => ({
-      ...folder,
-      documentCount: Array.from(this.documents.values()).filter(doc => doc.folderId === folder.id).length,
-    }));
+    const allFolders = await this.getAllFolders();
+    const result = [];
+    
+    for (const folder of allFolders) {
+      const folderDocuments = await db
+        .select()
+        .from(documents)
+        .where(eq(documents.folderId, folder.id));
+      
+      result.push({
+        ...folder,
+        documentCount: folderDocuments.length,
+      });
+    }
+    
+    return result;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

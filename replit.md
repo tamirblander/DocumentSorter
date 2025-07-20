@@ -51,6 +51,12 @@ Preferred communication style: Simple, everyday language.
 ### Authentication & Authorization
 Currently uses basic session-based approach with connect-pg-simple for session storage. No complex user authentication system implemented yet.
 
+### Database Configuration
+- **Database**: PostgreSQL with Drizzle ORM for type-safe database operations
+- **Connection**: Uses @neondatabase/serverless with WebSocket connection
+- **Storage**: Replaced in-memory storage with DatabaseStorage implementation
+- **Schema**: Deployed to production database with `npm run db:push`
+
 ## Data Flow
 
 1. **Document Upload**: User selects PDF files through drag-and-drop interface
