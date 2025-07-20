@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,17 +6,59 @@ import { FolderGrid } from "@/components/folder-grid";
 import { RecentActivity } from "@/components/recent-activity";
 import { UploadModal } from "@/components/upload-modal";
 import { ProcessingModal } from "@/components/processing-modal";
-import { Search, Bell, Grid3X3, List, Plus, Home as HomeIcon } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import { Search, Bell, Grid3X3, List, Plus, Home as HomeIcon, LogOut, User } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { Folder } from "@shared/schema";
 
 export default function Home() {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingFile, setProcessingFile] = useState<string>("");
+  const { user, isAuthenticated, isLoading } = useAuth();
+  const { toast } = useToast();
 
-  const { data: folders, isLoading: foldersLoading } = useQuery<(Folder & { documentCount: number })[]>({
+  // Redirect to login if not authenticated
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      toast({
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+      return;
+    }
+  }, [isAuthenticated, isLoading, toast]);
+
+  const { data: folders, isLoading: foldersLoading, error: foldersError } = useQuery<(Folder & { documentCount: number })[]>({
     queryKey: ["/api/folders"],
+    enabled: isAuthenticated, // Only run if authenticated
   });
+
+  // Handle unauthorized folder errors
+  useEffect(() => {
+    if (foldersError && isUnauthorizedError(foldersError as Error)) {
+      toast({
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+    }
+  }, [foldersError, toast]);
 
   const handleUploadSuccess = () => {
     setIsUploadModalOpen(false);
@@ -62,9 +104,43 @@ export default function Home() {
               <Button variant="ghost" size="icon">
                 <Bell className="w-5 h-5 text-gray-600" />
               </Button>
-              <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
-                <span className="text-white text-sm font-medium">U</span>
-              </div>
+              
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                    {user?.profileImageUrl ? (
+                      <img 
+                        src={user.profileImageUrl} 
+                        alt="Profile" 
+                        className="h-8 w-8 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+                        <User className="w-4 h-4 text-white" />
+                      </div>
+                    )}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                  <div className="flex items-center justify-start gap-2 p-2">
+                    <div className="flex flex-col space-y-1 leading-none">
+                      {user?.email && (
+                        <p className="text-sm font-medium leading-none">{user.email}</p>
+                      )}
+                      {(user?.firstName || user?.lastName) && (
+                        <p className="text-xs leading-none text-muted-foreground">
+                          {user.firstName} {user.lastName}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => window.location.href = '/api/logout'}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Log out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>

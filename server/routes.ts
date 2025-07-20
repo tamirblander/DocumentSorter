@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertFolderSchema, insertDocumentSchema } from "@shared/schema";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -35,10 +36,26 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Get all folders with document counts
-  app.get("/api/folders", async (req, res) => {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      const folders = await storage.getFolderWithDocumentCount();
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Get all folders with document counts (protected route)
+  app.get("/api/folders", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const folders = await storage.getFolderWithDocumentCount(userId);
       res.json(folders);
     } catch (error) {
       console.error("Failed to get folders:", error);
@@ -46,15 +63,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get folder by ID
-  app.get("/api/folders/:id", async (req, res) => {
+  // Get folder by ID (protected route)
+  app.get("/api/folders/:id", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
       if (isNaN(id)) {
         return res.status(400).json({ message: "Invalid folder ID" });
       }
 
-      const folder = await storage.getFolderById(id);
+      const folder = await storage.getFolderById(id, userId);
       if (!folder) {
         return res.status(404).json({ message: "Folder not found" });
       }
@@ -66,15 +85,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get documents in a folder
-  app.get("/api/folders/:id/documents", async (req, res) => {
+  // Get documents in a folder (protected route)
+  app.get("/api/folders/:id/documents", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
       if (isNaN(id)) {
         return res.status(400).json({ message: "Invalid folder ID" });
       }
 
-      const documents = await storage.getDocumentsByFolderId(id);
+      const documents = await storage.getDocumentsByFolderId(id, userId);
       res.json(documents);
     } catch (error) {
       console.error("Failed to get documents:", error);
@@ -82,11 +103,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get recent activity
-  app.get("/api/recent-activity", async (req, res) => {
+  // Get recent activity (protected route)
+  app.get("/api/recent-activity", isAuthenticated, async (req: any, res) => {
     try {
-      const documents = await storage.getRecentDocuments(10);
-      const folders = await storage.getAllFolders();
+      const userId = req.user.claims.sub;
+      const documents = await storage.getRecentDocuments(10, userId);
+      const folders = await storage.getAllFolders(userId);
       
       const activity = documents.map(doc => {
         const folder = folders.find(f => f.id === doc.folderId);
@@ -106,8 +128,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Upload and categorize documents
-  app.post("/api/documents/upload", upload.array('files'), async (req, res) => {
+  // Upload and categorize documents (protected route)
+  app.post("/api/documents/upload", isAuthenticated, upload.array('files'), async (req: any, res) => {
     try {
       const files = req.files as Express.Multer.File[];
       
@@ -116,9 +138,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const results = [];
+      const userId = req.user.claims.sub;
       
       // Get existing folders to help with categorization
-      const existingFolders = await storage.getAllFolders();
+      const existingFolders = await storage.getAllFolders(userId);
       const folderInfo = existingFolders.map(f => ({ name: f.name, color: f.color }));
 
       for (const file of files) {
@@ -131,11 +154,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const categoryResult = await categorizeDocument(extractedText, folderInfo);
 
           // Find or create folder
-          let folder = await storage.getFolderByName(categoryResult.folderName);
+          let folder = await storage.getFolderByName(categoryResult.folderName, userId);
           if (!folder) {
             folder = await storage.createFolder({
               name: categoryResult.folderName,
               color: categoryResult.folderColor,
+              userId,
             });
           }
 
@@ -144,6 +168,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             filename: file.filename,
             originalName: file.originalname,
             folderId: folder.id,
+            userId,
             size: file.size,
             mimeType: file.mimetype,
             extractedText,
@@ -176,15 +201,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // View document (serve PDF for viewing)
-  app.get("/api/documents/:id/view", async (req, res) => {
+  // View document (serve PDF for viewing) - protected route
+  app.get("/api/documents/:id/view", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
       if (isNaN(id)) {
         return res.status(400).json({ message: "Invalid document ID" });
       }
 
-      const document = await storage.getDocumentById(id);
+      const document = await storage.getDocumentById(id, userId);
       if (!document) {
         return res.status(404).json({ message: "Document not found" });
       }
@@ -203,15 +230,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Download document
-  app.get("/api/documents/:id/download", async (req, res) => {
+  // Download document - protected route
+  app.get("/api/documents/:id/download", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
       if (isNaN(id)) {
         return res.status(400).json({ message: "Invalid document ID" });
       }
 
-      const document = await storage.getDocumentById(id);
+      const document = await storage.getDocumentById(id, userId);
       if (!document) {
         return res.status(404).json({ message: "Document not found" });
       }
@@ -230,15 +259,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Delete document
-  app.delete("/api/documents/:id", async (req, res) => {
+  // Delete document - protected route
+  app.delete("/api/documents/:id", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
       if (isNaN(id)) {
         return res.status(400).json({ message: "Invalid document ID" });
       }
 
-      const document = await storage.getDocumentById(id);
+      const document = await storage.getDocumentById(id, userId);
       if (!document) {
         return res.status(404).json({ message: "Document not found" });
       }
@@ -250,7 +281,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Delete from database
-      const deleted = await storage.deleteDocument(id);
+      const deleted = await storage.deleteDocument(id, userId);
       if (deleted) {
         res.json({ message: "Document deleted successfully" });
       } else {
@@ -262,21 +293,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Delete folder
-  app.delete("/api/folders/:id", async (req, res) => {
+  // Delete folder - protected route
+  app.delete("/api/folders/:id", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
       if (isNaN(id)) {
         return res.status(400).json({ message: "Invalid folder ID" });
       }
 
-      const folder = await storage.getFolderById(id);
+      const folder = await storage.getFolderById(id, userId);
       if (!folder) {
         return res.status(404).json({ message: "Folder not found" });
       }
 
       // Get all documents in the folder to delete physical files
-      const documents = await storage.getDocumentsByFolderId(id);
+      const documents = await storage.getDocumentsByFolderId(id, userId);
       
       // Delete all physical files
       for (const document of documents) {
@@ -287,7 +320,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Delete folder (this will also delete all documents via CASCADE in storage)
-      const deleted = await storage.deleteFolder(id);
+      const deleted = await storage.deleteFolder(id, userId);
       if (deleted) {
         res.json({ message: "Folder and all documents deleted successfully" });
       } else {

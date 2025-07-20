@@ -30,9 +30,11 @@ Preferred communication style: Simple, everyday language.
 ## Key Components
 
 ### Database Schema
-- **Folders Table**: Stores folder information with name, color, and timestamps
-- **Documents Table**: Stores document metadata including filename, extracted text, category, and folder association
-- **Relationships**: One-to-many relationship between folders and documents
+- **Users Table**: Stores user information from Replit Auth (ID, email, profile data)
+- **Sessions Table**: Manages user sessions for authentication persistence
+- **Folders Table**: Stores folder information with name, color, timestamps, and user ownership
+- **Documents Table**: Stores document metadata including filename, extracted text, category, folder association, and user ownership
+- **Relationships**: Users have many folders and documents; folders have many documents (all with proper user isolation)
 
 ### API Endpoints
 - `GET /api/folders` - Retrieve all folders with document counts
@@ -50,7 +52,11 @@ Preferred communication style: Simple, everyday language.
 6. **Database Storage**: Document metadata and extracted text stored in database
 
 ### Authentication & Authorization
-Currently uses basic session-based approach with connect-pg-simple for session storage. No complex user authentication system implemented yet.
+- **Authentication**: Fully integrated Replit Auth with OpenID Connect for secure user authentication
+- **Session Management**: Uses connect-pg-simple with PostgreSQL for reliable session storage
+- **User Isolation**: All data (folders, documents) is now user-specific with proper authorization checks
+- **Frontend Auth**: Landing page for unauthenticated users, authenticated routes with error handling
+- **Security**: All API endpoints protected with authentication middleware, unauthorized errors handled gracefully
 
 ### Database Configuration
 - **Database**: PostgreSQL with Drizzle ORM for type-safe database operations
@@ -60,13 +66,14 @@ Currently uses basic session-based approach with connect-pg-simple for session s
 
 ## Data Flow
 
-1. **Document Upload**: User selects PDF files through drag-and-drop interface
-2. **Processing**: Files are uploaded to server, text is extracted
-3. **Smart Categorization**: AI analyzes document content with awareness of existing folders, preferring to use existing folders over creating new ones (e.g., multiple resumes go to same "Resumes" folder)
-4. **Storage**: Document metadata is stored in database, files saved to disk
-5. **Organization**: Documents are automatically assigned to folders based on intelligent AI analysis
-6. **Management**: Users can view PDFs in browser, download documents, and delete documents/folders
-7. **Display**: Frontend displays organized folders and documents with real-time updates
+1. **Authentication**: User signs in via Replit Auth (OpenID Connect) or sees landing page
+2. **Document Upload**: Authenticated user selects PDF files through drag-and-drop interface
+3. **Processing**: Files are uploaded to server, text is extracted
+4. **User-Aware Categorization**: AI analyzes document content with awareness of user's existing folders, preferring to use existing folders over creating new ones (e.g., multiple resumes go to same "Resumes" folder)
+5. **Secure Storage**: Document metadata is stored in database with user association, files saved to disk
+6. **Organization**: Documents are automatically assigned to folders based on intelligent AI analysis
+7. **Management**: Users can view PDFs in browser, download documents, and delete documents/folders (only their own)
+8. **Display**: Frontend displays organized folders and documents with real-time updates, all user-specific data
 
 ## External Dependencies
 

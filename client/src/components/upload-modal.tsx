@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
+import { isUnauthorizedError } from "@/lib/authUtils";
 import { CloudUpload, X, FileText, RefreshCw } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -60,6 +61,18 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess }:
       onUploadSuccess();
     },
     onError: (error) => {
+      if (isUnauthorizedError(error as Error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      
       toast({
         title: "Upload failed",
         description: error.message,

@@ -1,9 +1,11 @@
 import { useParams, Link, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { UploadModal } from "@/components/upload-modal";
 import { ProcessingModal } from "@/components/processing-modal";
+import { useAuth } from "@/hooks/useAuth";
+import { isUnauthorizedError } from "@/lib/authUtils";
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -37,14 +39,47 @@ export default function FolderPage() {
   const [itemToDelete, setItemToDelete] = useState<{ type: 'document' | 'folder', id: number, name: string } | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { isAuthenticated, isLoading } = useAuth();
 
-  const { data: folder, isLoading: folderLoading } = useQuery<Folder>({
+  // Redirect to login if not authenticated
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      toast({
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+      return;
+    }
+  }, [isAuthenticated, isLoading, toast]);
+
+  const { data: folder, isLoading: folderLoading, error: folderError } = useQuery<Folder>({
     queryKey: ["/api/folders", folderId],
+    enabled: isAuthenticated && !!folderId,
   });
 
-  const { data: documents, isLoading: documentsLoading } = useQuery<Document[]>({
+  const { data: documents, isLoading: documentsLoading, error: documentsError } = useQuery<Document[]>({
     queryKey: ["/api/folders", folderId, "documents"],
+    enabled: isAuthenticated && !!folderId,
   });
+
+  // Handle unauthorized errors
+  useEffect(() => {
+    if ((folderError && isUnauthorizedError(folderError as Error)) ||
+        (documentsError && isUnauthorizedError(documentsError as Error))) {
+      toast({
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+    }
+  }, [folderError, documentsError, toast]);
 
   const deleteDocumentMutation = useMutation({
     mutationFn: async (documentId: number) => {
