@@ -9,11 +9,13 @@ export interface IStorage {
   getFolderByName(name: string): Promise<Folder | undefined>;
   createFolder(folder: InsertFolder): Promise<Folder>;
   updateFolder(id: number, updates: Partial<InsertFolder>): Promise<Folder | undefined>;
+  deleteFolder(id: number): Promise<boolean>;
 
   // Document operations
   getDocumentsByFolderId(folderId: number): Promise<Document[]>;
   getDocumentById(id: number): Promise<Document | undefined>;
   createDocument(document: InsertDocument): Promise<Document>;
+  deleteDocument(id: number): Promise<boolean>;
   getRecentDocuments(limit?: number): Promise<Document[]>;
   getFolderWithDocumentCount(): Promise<(Folder & { documentCount: number })[]>;
 }
@@ -50,6 +52,15 @@ export class DatabaseStorage implements IStorage {
     return folder || undefined;
   }
 
+  async deleteFolder(id: number): Promise<boolean> {
+    // First, delete all documents in the folder
+    await db.delete(documents).where(eq(documents.folderId, id));
+    
+    // Then delete the folder
+    const result = await db.delete(folders).where(eq(folders.id, id));
+    return result.rowCount > 0;
+  }
+
   async getDocumentsByFolderId(folderId: number): Promise<Document[]> {
     return await db
       .select()
@@ -69,6 +80,11 @@ export class DatabaseStorage implements IStorage {
       .values(insertDocument)
       .returning();
     return document;
+  }
+
+  async deleteDocument(id: number): Promise<boolean> {
+    const result = await db.delete(documents).where(eq(documents.id, id));
+    return result.rowCount > 0;
   }
 
   async getRecentDocuments(limit: number = 10): Promise<Document[]> {

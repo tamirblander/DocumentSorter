@@ -1,18 +1,42 @@
-import { useParams, Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useParams, Link, useLocation } from "wouter";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { UploadModal } from "@/components/upload-modal";
 import { ProcessingModal } from "@/components/processing-modal";
-import { ArrowLeft, Plus, FileText, MoreVertical, SortAsc, Filter } from "lucide-react";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger,
+  DropdownMenuSeparator 
+} from "@/components/ui/dropdown-menu";
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
+import { ArrowLeft, Plus, FileText, MoreVertical, SortAsc, Filter, Eye, Download, Trash2 } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
 import type { Folder, Document } from "@shared/schema";
 
 export default function FolderPage() {
   const { id } = useParams<{ id: string }>();
   const folderId = parseInt(id || "0");
+  const [, setLocation] = useLocation();
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingFile, setProcessingFile] = useState<string>("");
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<{ type: 'document' | 'folder', id: number, name: string } | null>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: folder, isLoading: folderLoading } = useQuery<Folder>({
     queryKey: ["/api/folders", folderId],
@@ -20,6 +44,50 @@ export default function FolderPage() {
 
   const { data: documents, isLoading: documentsLoading } = useQuery<Document[]>({
     queryKey: ["/api/folders", folderId, "documents"],
+  });
+
+  const deleteDocumentMutation = useMutation({
+    mutationFn: async (documentId: number) => {
+      const response = await apiRequest('DELETE', `/api/documents/${documentId}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Document deleted",
+        description: "The document has been successfully deleted.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/folders", folderId, "documents"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/folders"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/recent-activity"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Delete failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const deleteFolderMutation = useMutation({
+    mutationFn: async (folderId: number) => {
+      const response = await apiRequest('DELETE', `/api/folders/${folderId}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Folder deleted",
+        description: "The folder and all its documents have been successfully deleted.",
+      });
+      setLocation('/');
+    },
+    onError: (error) => {
+      toast({
+        title: "Delete failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
   });
 
   const handleUploadSuccess = () => {
@@ -32,6 +100,32 @@ export default function FolderPage() {
     setIsUploadModalOpen(false);
     setIsProcessing(true);
     setProcessingFile(filename);
+  };
+
+  const handleViewDocument = (documentId: number) => {
+    window.open(`/api/documents/${documentId}/view`, '_blank');
+  };
+
+  const handleDownloadDocument = (documentId: number) => {
+    window.location.href = `/api/documents/${documentId}/download`;
+  };
+
+  const handleDeleteClick = (type: 'document' | 'folder', id: number, name: string) => {
+    setItemToDelete({ type, id, name });
+    setDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!itemToDelete) return;
+    
+    if (itemToDelete.type === 'document') {
+      deleteDocumentMutation.mutate(itemToDelete.id);
+    } else {
+      deleteFolderMutation.mutate(itemToDelete.id);
+    }
+    
+    setDeleteDialogOpen(false);
+    setItemToDelete(null);
   };
 
   const formatDate = (date: Date | string) => {
@@ -112,13 +206,32 @@ export default function FolderPage() {
                 </div>
               </div>
             </div>
-            <Button 
-              onClick={() => setIsUploadModalOpen(true)}
-              className="bg-blue-600 hover:bg-blue-700"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Add Documents
-            </Button>
+            <div className="flex items-center space-x-3">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon">
+                    <MoreVertical className="w-4 h-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem 
+                    onClick={() => handleDeleteClick('folder', folder.id, folder.name)}
+                    className="text-red-600 hover:text-red-700"
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Delete Folder
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              
+              <Button 
+                onClick={() => setIsUploadModalOpen(true)}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Documents
+              </Button>
+            </div>
           </div>
         </div>
       </header>
@@ -146,7 +259,7 @@ export default function FolderPage() {
                 {documents.map((document) => (
                   <div 
                     key={document.id} 
-                    className="p-4 hover:bg-gray-50 transition-colors cursor-pointer"
+                    className="p-4 hover:bg-gray-50 transition-colors"
                   >
                     <div className="flex items-center space-x-4">
                       <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
@@ -160,9 +273,42 @@ export default function FolderPage() {
                         <p className="text-sm text-gray-900">{formatDate(document.createdAt)}</p>
                         <p className="text-xs text-gray-600">{formatTime(document.createdAt)}</p>
                       </div>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <MoreVertical className="w-4 h-4 text-gray-600" />
-                      </Button>
+                      <div className="flex items-center space-x-2">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-8 w-8"
+                          onClick={() => handleViewDocument(document.id)}
+                          title="View PDF"
+                        >
+                          <Eye className="w-4 h-4 text-gray-600" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-8 w-8"
+                          onClick={() => handleDownloadDocument(document.id)}
+                          title="Download"
+                        >
+                          <Download className="w-4 h-4 text-gray-600" />
+                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <MoreVertical className="w-4 h-4 text-gray-600" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem 
+                              onClick={() => handleDeleteClick('document', document.id, document.originalName)}
+                              className="text-red-600 hover:text-red-700"
+                            >
+                              <Trash2 className="w-4 h-4 mr-2" />
+                              Delete Document
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -198,6 +344,32 @@ export default function FolderPage() {
         filename={processingFile}
         onComplete={handleUploadSuccess}
       />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete {itemToDelete?.type === 'folder' ? 'Folder' : 'Document'}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {itemToDelete?.type === 'folder' 
+                ? `Are you sure you want to delete "${itemToDelete.name}" and all its documents? This action cannot be undone.`
+                : `Are you sure you want to delete "${itemToDelete?.name}"? This action cannot be undone.`
+              }
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleConfirmDelete}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -172,6 +172,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // View document (serve PDF for viewing)
+  app.get("/api/documents/:id/view", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid document ID" });
+      }
+
+      const document = await storage.getDocumentById(id);
+      if (!document) {
+        return res.status(404).json({ message: "Document not found" });
+      }
+
+      const filePath = path.join(uploadDir, document.filename);
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ message: "File not found on disk" });
+      }
+
+      res.setHeader('Content-Type', document.mimeType);
+      res.setHeader('Content-Disposition', `inline; filename="${document.originalName}"`);
+      res.sendFile(filePath);
+    } catch (error) {
+      console.error("View failed:", error);
+      res.status(500).json({ message: "View failed" });
+    }
+  });
+
   // Download document
   app.get("/api/documents/:id/download", async (req, res) => {
     try {
@@ -196,6 +223,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Download failed:", error);
       res.status(500).json({ message: "Download failed" });
+    }
+  });
+
+  // Delete document
+  app.delete("/api/documents/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid document ID" });
+      }
+
+      const document = await storage.getDocumentById(id);
+      if (!document) {
+        return res.status(404).json({ message: "Document not found" });
+      }
+
+      // Delete physical file
+      const filePath = path.join(uploadDir, document.filename);
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+
+      // Delete from database
+      const deleted = await storage.deleteDocument(id);
+      if (deleted) {
+        res.json({ message: "Document deleted successfully" });
+      } else {
+        res.status(500).json({ message: "Failed to delete document from database" });
+      }
+    } catch (error) {
+      console.error("Delete document failed:", error);
+      res.status(500).json({ message: "Delete failed" });
+    }
+  });
+
+  // Delete folder
+  app.delete("/api/folders/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid folder ID" });
+      }
+
+      const folder = await storage.getFolderById(id);
+      if (!folder) {
+        return res.status(404).json({ message: "Folder not found" });
+      }
+
+      // Get all documents in the folder to delete physical files
+      const documents = await storage.getDocumentsByFolderId(id);
+      
+      // Delete all physical files
+      for (const document of documents) {
+        const filePath = path.join(uploadDir, document.filename);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      }
+
+      // Delete folder (this will also delete all documents via CASCADE in storage)
+      const deleted = await storage.deleteFolder(id);
+      if (deleted) {
+        res.json({ message: "Folder and all documents deleted successfully" });
+      } else {
+        res.status(500).json({ message: "Failed to delete folder from database" });
+      }
+    } catch (error) {
+      console.error("Delete folder failed:", error);
+      res.status(500).json({ message: "Delete failed" });
     }
   });
 
