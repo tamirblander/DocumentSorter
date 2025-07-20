@@ -1,0 +1,96 @@
+# DocuSort - Document Management System
+
+## Overview
+
+DocuSort is a modern full-stack document management application built with React and Express. It features AI-powered document categorization, automated folder organization, and a clean Google-inspired interface. The system allows users to upload PDF documents, which are then processed using OpenAI's API to automatically categorize and organize them into appropriate folders.
+
+## User Preferences
+
+```
+Preferred communication style: Simple, everyday language.
+```
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Build Tool**: Vite for fast development and optimized builds
+- **Routing**: Wouter for lightweight client-side routing
+- **UI Framework**: Radix UI components with shadcn/ui styling system
+- **Styling**: Tailwind CSS with custom design tokens inspired by Google's Material Design
+- **State Management**: TanStack Query (React Query) for server state management
+
+### Backend Architecture
+- **Runtime**: Node.js with TypeScript
+- **Framework**: Express.js for RESTful API
+- **Database**: PostgreSQL with Drizzle ORM for type-safe database operations
+- **File Processing**: Multer for file uploads, pdf-parse for text extraction
+- **AI Integration**: OpenAI API for document categorization
+
+## Key Components
+
+### Database Schema
+- **Folders Table**: Stores folder information with name, color, and timestamps
+- **Documents Table**: Stores document metadata including filename, extracted text, category, and folder association
+- **Relationships**: One-to-many relationship between folders and documents
+
+### API Endpoints
+- `GET /api/folders` - Retrieve all folders with document counts
+- `GET /api/folders/:id` - Get specific folder details
+- `GET /api/folders/:id/documents` - Get documents in a folder
+- `POST /api/documents/upload` - Upload and process PDF documents
+- `GET /api/recent-activity` - Get recent document activity
+
+### File Processing Pipeline
+1. **Upload**: PDF files received via multipart form data
+2. **Storage**: Files stored in local uploads directory
+3. **Text Extraction**: PDF content extracted using pdf-parse library
+4. **AI Categorization**: OpenAI API analyzes extracted text to determine category and suggest folder
+5. **Database Storage**: Document metadata and extracted text stored in database
+
+### Authentication & Authorization
+Currently uses basic session-based approach with connect-pg-simple for session storage. No complex user authentication system implemented yet.
+
+## Data Flow
+
+1. **Document Upload**: User selects PDF files through drag-and-drop interface
+2. **Processing**: Files are uploaded to server, text is extracted, and AI categorization occurs
+3. **Storage**: Document metadata is stored in database, files saved to disk
+4. **Organization**: Documents are automatically assigned to folders based on AI analysis
+5. **Display**: Frontend displays organized folders and documents with real-time updates
+
+## External Dependencies
+
+### Core Libraries
+- **Database**: @neondatabase/serverless, drizzle-orm for PostgreSQL connectivity
+- **File Processing**: multer, pdf-parse for handling PDF uploads and text extraction
+- **AI Integration**: OpenAI SDK for document categorization
+- **UI Components**: Extensive Radix UI component library with custom styling
+
+### Development Tools
+- **TypeScript**: Full type safety across frontend and backend
+- **Vite**: Fast development server with hot module replacement
+- **ESBuild**: Production bundling for backend
+- **Drizzle Kit**: Database migrations and schema management
+
+## Deployment Strategy
+
+### Development Setup
+- Frontend served by Vite dev server with proxy to backend
+- Backend runs on Express with file watching via tsx
+- Database migrations managed through Drizzle Kit
+- Environment variables for database URL and OpenAI API key
+
+### Production Build
+- Frontend built to static assets via Vite
+- Backend bundled with ESBuild for Node.js deployment
+- Static files served by Express in production
+- Database schema pushed using Drizzle migrations
+
+### Environment Configuration
+- `NODE_ENV` determines development vs production mode
+- `DATABASE_URL` for PostgreSQL connection
+- `OPENAI_API_KEY` for AI document categorization
+- File uploads stored in local `uploads` directory
+
+The application follows a clean separation of concerns with shared TypeScript types between frontend and backend, comprehensive error handling, and a responsive design that works across desktop and mobile devices.

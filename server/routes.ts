@@ -1,0 +1,204 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { insertFolderSchema, insertDocumentSchema } from "@shared/schema";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
+import { extractTextFromPDF } from "./services/pdfParser";
+import { categorizeDocument } from "./services/openai";
+
+// Setup multer for file uploads
+const uploadDir = path.join(process.cwd(), "uploads");
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: uploadDir,
+    filename: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+    }
+  }),
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype === 'application/pdf') {
+      cb(null, true);
+    } else {
+      cb(new Error('Only PDF files are allowed'));
+    }
+  },
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit
+  }
+});
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Get all folders with document counts
+  app.get("/api/folders", async (req, res) => {
+    try {
+      const folders = await storage.getFolderWithDocumentCount();
+      res.json(folders);
+    } catch (error) {
+      console.error("Failed to get folders:", error);
+      res.status(500).json({ message: "Failed to retrieve folders" });
+    }
+  });
+
+  // Get folder by ID
+  app.get("/api/folders/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid folder ID" });
+      }
+
+      const folder = await storage.getFolderById(id);
+      if (!folder) {
+        return res.status(404).json({ message: "Folder not found" });
+      }
+
+      res.json(folder);
+    } catch (error) {
+      console.error("Failed to get folder:", error);
+      res.status(500).json({ message: "Failed to retrieve folder" });
+    }
+  });
+
+  // Get documents in a folder
+  app.get("/api/folders/:id/documents", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid folder ID" });
+      }
+
+      const documents = await storage.getDocumentsByFolderId(id);
+      res.json(documents);
+    } catch (error) {
+      console.error("Failed to get documents:", error);
+      res.status(500).json({ message: "Failed to retrieve documents" });
+    }
+  });
+
+  // Get recent activity
+  app.get("/api/recent-activity", async (req, res) => {
+    try {
+      const documents = await storage.getRecentDocuments(10);
+      const folders = await storage.getAllFolders();
+      
+      const activity = documents.map(doc => {
+        const folder = folders.find(f => f.id === doc.folderId);
+        return {
+          id: doc.id,
+          fileName: doc.originalName,
+          folderName: folder?.name || "Unknown",
+          action: `Added to ${folder?.name || "Unknown"}`,
+          timestamp: doc.createdAt,
+        };
+      });
+      
+      res.json(activity);
+    } catch (error) {
+      console.error("Failed to get recent activity:", error);
+      res.status(500).json({ message: "Failed to retrieve recent activity" });
+    }
+  });
+
+  // Upload and categorize documents
+  app.post("/api/documents/upload", upload.array('files'), async (req, res) => {
+    try {
+      const files = req.files as Express.Multer.File[];
+      
+      if (!files || files.length === 0) {
+        return res.status(400).json({ message: "No files uploaded" });
+      }
+
+      const results = [];
+
+      for (const file of files) {
+        try {
+          // Extract text from PDF
+          const buffer = fs.readFileSync(file.path);
+          const extractedText = await extractTextFromPDF(buffer);
+
+          // Categorize document using OpenAI
+          const categoryResult = await categorizeDocument(extractedText);
+
+          // Find or create folder
+          let folder = await storage.getFolderByName(categoryResult.folderName);
+          if (!folder) {
+            folder = await storage.createFolder({
+              name: categoryResult.folderName,
+              color: categoryResult.folderColor,
+            });
+          }
+
+          // Create document record
+          const document = await storage.createDocument({
+            filename: file.filename,
+            originalName: file.originalname,
+            folderId: folder.id,
+            size: file.size,
+            mimeType: file.mimetype,
+            extractedText,
+            category: categoryResult.category,
+          });
+
+          results.push({
+            document,
+            folder,
+            categoryResult,
+          });
+
+        } catch (error) {
+          console.error(`Failed to process file ${file.originalname}:`, error);
+          // Clean up the uploaded file if processing failed
+          if (fs.existsSync(file.path)) {
+            fs.unlinkSync(file.path);
+          }
+          results.push({
+            error: `Failed to process ${file.originalname}: ${(error as Error).message}`,
+            filename: file.originalname,
+          });
+        }
+      }
+
+      res.json({ results });
+    } catch (error) {
+      console.error("Upload failed:", error);
+      res.status(500).json({ message: "Upload failed: " + (error as Error).message });
+    }
+  });
+
+  // Download document
+  app.get("/api/documents/:id/download", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid document ID" });
+      }
+
+      const document = await storage.getDocumentById(id);
+      if (!document) {
+        return res.status(404).json({ message: "Document not found" });
+      }
+
+      const filePath = path.join(uploadDir, document.filename);
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ message: "File not found on disk" });
+      }
+
+      res.setHeader('Content-Disposition', `attachment; filename="${document.originalName}"`);
+      res.setHeader('Content-Type', document.mimeType);
+      res.sendFile(filePath);
+    } catch (error) {
+      console.error("Download failed:", error);
+      res.status(500).json({ message: "Download failed" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
