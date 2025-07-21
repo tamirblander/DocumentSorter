@@ -2,11 +2,14 @@ import {
   folders, 
   documents, 
   users,
+  categories,
   type Folder, 
   type Document, 
   type User,
+  type Category,
   type InsertFolder, 
   type InsertDocument,
+  type InsertCategory,
   type UpsertUser 
 } from "@shared/schema";
 import { db } from "./db";
@@ -32,6 +35,13 @@ export interface IStorage {
   deleteDocument(id: number, userId?: string): Promise<boolean>;
   getRecentDocuments(limit?: number, userId?: string): Promise<Document[]>;
   getFolderWithDocumentCount(userId?: string): Promise<(Folder & { documentCount: number })[]>;
+
+  // Category operations
+  getAllCategories(userId: string): Promise<Category[]>;
+  createCategory(category: InsertCategory): Promise<Category>;
+  updateCategory(id: number, updates: Partial<InsertCategory>, userId: string): Promise<Category | undefined>;
+  deleteCategory(id: number, userId: string): Promise<boolean>;
+  initializeDefaultCategories(userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -109,7 +119,7 @@ export class DatabaseStorage implements IStorage {
     // Then delete the folder
     const folderWhereClause = userId ? and(eq(folders.id, id), eq(folders.userId, userId)) : eq(folders.id, id);
     const result = await db.delete(folders).where(folderWhereClause);
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   async getDocumentsByFolderId(folderId: number, userId?: string): Promise<Document[]> {
@@ -147,7 +157,7 @@ export class DatabaseStorage implements IStorage {
   async deleteDocument(id: number, userId?: string): Promise<boolean> {
     const whereClause = userId ? and(eq(documents.id, id), eq(documents.userId, userId)) : eq(documents.id, id);
     const result = await db.delete(documents).where(whereClause);
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   async getRecentDocuments(limit: number = 10, userId?: string): Promise<Document[]> {
@@ -187,6 +197,59 @@ export class DatabaseStorage implements IStorage {
     }
     
     return result;
+  }
+
+  // Category operations
+  async getAllCategories(userId: string): Promise<Category[]> {
+    return await db
+      .select()
+      .from(categories)
+      .where(eq(categories.userId, userId))
+      .orderBy(categories.name);
+  }
+
+  async createCategory(insertCategory: InsertCategory): Promise<Category> {
+    const [category] = await db
+      .insert(categories)
+      .values(insertCategory)
+      .returning();
+    return category;
+  }
+
+  async updateCategory(id: number, updates: Partial<InsertCategory>, userId: string): Promise<Category | undefined> {
+    const [category] = await db
+      .update(categories)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(and(eq(categories.id, id), eq(categories.userId, userId)))
+      .returning();
+    return category || undefined;
+  }
+
+  async deleteCategory(id: number, userId: string): Promise<boolean> {
+    const result = await db
+      .delete(categories)
+      .where(and(eq(categories.id, id), eq(categories.userId, userId)));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async initializeDefaultCategories(userId: string): Promise<void> {
+    const defaultCategories = [
+      { name: "Tax Documents", color: "#ea4335" },
+      { name: "Insurance", color: "#fbbc04" },
+      { name: "Bank/Financial", color: "#34a853" },
+      { name: "Medical", color: "#9c27b0" },
+      { name: "Legal", color: "#1a73e8" },
+      { name: "Utilities", color: "#ff9800" },
+      { name: "Employment", color: "#607d8b" },
+      { name: "Other", color: "#1a73e8" },
+    ];
+
+    for (const category of defaultCategories) {
+      await this.createCategory({
+        ...category,
+        userId,
+      });
+    }
   }
 }
 

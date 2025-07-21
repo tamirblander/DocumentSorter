@@ -32,9 +32,10 @@ Preferred communication style: Simple, everyday language.
 ### Database Schema
 - **Users Table**: Stores user information from Replit Auth (ID, email, profile data)
 - **Sessions Table**: Manages user sessions for authentication persistence
+- **Categories Table**: User-configurable document categories with customizable names and colors
 - **Folders Table**: Stores folder information with name, color, timestamps, and user ownership
 - **Documents Table**: Stores document metadata including filename, extracted text, category, folder association, and user ownership
-- **Relationships**: Users have many folders and documents; folders have many documents (all with proper user isolation)
+- **Relationships**: Users have many categories, folders, and documents; folders have many documents (all with proper user isolation)
 
 ### API Endpoints
 - `GET /api/folders` - Retrieve all folders with document counts
@@ -42,14 +43,19 @@ Preferred communication style: Simple, everyday language.
 - `GET /api/folders/:id/documents` - Get documents in a folder
 - `POST /api/documents/upload` - Upload and process PDF documents
 - `GET /api/recent-activity` - Get recent document activity
+- `GET /api/categories` - Retrieve user's sorting categories
+- `POST /api/categories` - Create new sorting category
+- `PUT /api/categories/:id` - Update existing category
+- `DELETE /api/categories/:id` - Delete category
 
 ### File Processing Pipeline
 1. **Upload**: PDF files received via multipart form data
 2. **Storage**: Files stored in local uploads directory
 3. **Text Extraction**: PDF content extracted using pdf-parse-fork library
-4. **Existing Folder Check**: System retrieves all existing folders before categorization
-5. **AI Categorization**: OpenAI API analyzes extracted text with context of existing folders, strongly preferring to use existing folders over creating new ones
-6. **Database Storage**: Document metadata and extracted text stored in database
+4. **Category Initialization**: System ensures user has default categories (Tax, Insurance, Medical, etc.)
+5. **Context Gathering**: System retrieves user's existing folders and customizable categories
+6. **AI Categorization**: OpenAI API analyzes extracted text using user-specific categories and existing folders, strongly preferring existing folders
+7. **Database Storage**: Document metadata and extracted text stored in database with user association
 
 ### Authentication & Authorization
 - **Authentication**: Fully integrated Replit Auth with OpenID Connect for secure user authentication
@@ -69,7 +75,7 @@ Preferred communication style: Simple, everyday language.
 1. **Authentication**: User signs in via Replit Auth (OpenID Connect) or sees landing page
 2. **Document Upload**: Authenticated user selects PDF files through drag-and-drop interface
 3. **Processing**: Files are uploaded to server, text is extracted
-4. **User-Aware Categorization**: AI analyzes document content with awareness of user's existing folders, preferring to use existing folders over creating new ones (e.g., multiple resumes go to same "Resumes" folder)
+4. **Smart Categorization**: AI analyzes document content using user's configurable categories and existing folders, preferring to use existing folders over creating new ones
 5. **Secure Storage**: Document metadata is stored in database with user association, files saved to disk
 6. **Organization**: Documents are automatically assigned to folders based on intelligent AI analysis
 7. **Management**: Users can view PDFs in browser, download documents, and delete documents/folders (only their own)

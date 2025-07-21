@@ -6,10 +6,11 @@ import { FolderGrid } from "@/components/folder-grid";
 import { RecentActivity } from "@/components/recent-activity";
 import { UploadModal } from "@/components/upload-modal";
 import { ProcessingModal } from "@/components/processing-modal";
+import { SortingCategoriesModal } from "@/components/sorting-categories-modal";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { Search, Bell, Grid3X3, List, Plus, Home as HomeIcon, LogOut, User } from "lucide-react";
+import { Search, Bell, Grid3X3, List, Plus, Home as HomeIcon, LogOut, User, Settings } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +24,7 @@ export default function Home() {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingFile, setProcessingFile] = useState<string>("");
+  const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState(false);
   const { user, isAuthenticated, isLoading } = useAuth();
   const { toast } = useToast();
 
@@ -166,6 +168,15 @@ export default function Home() {
           </div>
           
           <div className="flex items-center space-x-3">
+            <Button
+              onClick={() => setIsCategoriesModalOpen(true)}
+              variant="outline"
+              className="text-gray-700"
+            >
+              <Settings className="w-4 h-4 mr-2" />
+              Sorting Categories
+            </Button>
+            
             <div className="flex bg-white rounded-lg border border-gray-300 p-1">
               <Button variant="ghost" size="icon" className="h-8 w-8">
                 <Grid3X3 className="w-4 h-4 text-gray-600" />
@@ -204,6 +215,11 @@ export default function Home() {
         isOpen={isProcessing}
         filename={processingFile}
         onComplete={handleUploadSuccess}
+      />
+
+      <SortingCategoriesModal
+        isOpen={isCategoriesModalOpen}
+        onClose={() => setIsCategoriesModalOpen(false)}
       />
     </div>
   );

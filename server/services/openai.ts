@@ -12,7 +12,7 @@ export interface CategoryResult {
   folderColor: string;
 }
 
-export async function categorizeDocument(extractedText: string, existingFolders: Array<{name: string, color: string}> = []): Promise<CategoryResult> {
+export async function categorizeDocument(extractedText: string, existingFolders: Array<{name: string, color: string}> = [], categories: Array<{name: string, color: string}> = []): Promise<CategoryResult> {
   try {
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
@@ -25,17 +25,8 @@ IMPORTANT: If there are existing folders that could fit this document, you MUST 
 
 ${existingFolders.length > 0 ? `\nEXISTING FOLDERS:\n${existingFolders.map(f => `- "${f.name}" (${f.color})`).join('\n')}\n\nYou should STRONGLY prefer using one of these existing folders if the document fits. For example, if there's already a "Resumes" folder and this document is a resume or CV, use "Resumes" as the folderName.` : ''}
 
-Consider these common document types:
-- Tax Documents (municipal tax, property tax, income tax, etc.)
-- Insurance Policies (health, auto, home, life insurance)
-- Bank Statements (checking, savings, credit card statements)
-- Rental Agreements (lease agreements, rental contracts)
-- Medical Records (medical reports, prescriptions, test results)
-- Utility Bills (electricity, water, gas, internet, phone bills)
-- Legal Documents (contracts, agreements, legal notices)
-- Employment Documents (pay stubs, employment contracts, HR documents, resumes, CVs)
-- Investment Documents (brokerage statements, investment reports)
-- Personal Documents (identification, certificates, warranties)
+Consider these available document categories:
+${categories.map(cat => `- ${cat.name} (${cat.color})`).join('\n')}
 
 Respond with JSON in this exact format:
 {
@@ -45,15 +36,7 @@ Respond with JSON in this exact format:
   "folderColor": "#1a73e8"
 }
 
-Choose appropriate colors (use existing folder color if using existing folder):
-- Tax Documents: #ea4335 (red)
-- Insurance: #fbbc04 (yellow) 
-- Bank/Financial: #34a853 (green)
-- Medical: #9c27b0 (purple)
-- Legal: #1a73e8 (blue)
-- Utilities: #ff9800 (orange)
-- Employment: #607d8b (blue-gray)
-- Other: #1a73e8 (blue)
+Choose appropriate colors based on the document category. If using an existing folder, use that folder's color. If creating a new folder, use the color associated with the most appropriate category from the available categories above.
 
 Confidence should be between 0.1 and 1.0 based on how certain you are about the categorization.`
         },

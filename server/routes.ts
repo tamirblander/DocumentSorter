@@ -128,6 +128,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Category routes
+  app.get('/api/categories', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      let categories = await storage.getAllCategories(userId);
+      
+      // Initialize default categories if none exist
+      if (categories.length === 0) {
+        await storage.initializeDefaultCategories(userId);
+        categories = await storage.getAllCategories(userId);
+      }
+
+      res.json(categories);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+      res.status(500).json({ message: "Failed to fetch categories" });
+    }
+  });
+
+  app.post('/api/categories', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { name, color } = req.body;
+      
+      if (!name || !color) {
+        return res.status(400).json({ message: "Name and color are required" });
+      }
+
+      const category = await storage.createCategory({ name, color, userId });
+      res.json(category);
+    } catch (error) {
+      console.error("Error creating category:", error);
+      res.status(500).json({ message: "Failed to create category" });
+    }
+  });
+
+  app.put('/api/categories/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const id = parseInt(req.params.id);
+      const { name, color } = req.body;
+      
+      const category = await storage.updateCategory(id, { name, color }, userId);
+      if (!category) {
+        return res.status(404).json({ message: "Category not found" });
+      }
+
+      res.json(category);
+    } catch (error) {
+      console.error("Error updating category:", error);
+      res.status(500).json({ message: "Failed to update category" });
+    }
+  });
+
+  app.delete('/api/categories/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteCategory(id, userId);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Category not found" });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting category:", error);
+      res.status(500).json({ message: "Failed to delete category" });
+    }
+  });
+
   // Upload and categorize documents (protected route)
   app.post("/api/documents/upload", isAuthenticated, upload.array('files'), async (req: any, res) => {
     try {
@@ -140,9 +211,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const results = [];
       const userId = req.user.claims.sub;
       
-      // Get existing folders to help with categorization
+      // Get existing folders and categories to help with categorization
       const existingFolders = await storage.getAllFolders(userId);
       const folderInfo = existingFolders.map(f => ({ name: f.name, color: f.color }));
+      
+      let categories = await storage.getAllCategories(userId);
+      if (categories.length === 0) {
+        await storage.initializeDefaultCategories(userId);
+        categories = await storage.getAllCategories(userId);
+      }
 
       for (const file of files) {
         try {
@@ -150,8 +227,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const buffer = fs.readFileSync(file.path);
           const extractedText = await extractTextFromPDF(buffer);
 
-          // Categorize document using OpenAI with existing folder context
-          const categoryResult = await categorizeDocument(extractedText, folderInfo);
+          // Categorize document using OpenAI with existing folder context and user categories
+          const categoryInfo = categories.map(c => ({ name: c.name, color: c.color }));
+          const categoryResult = await categorizeDocument(extractedText, folderInfo, categoryInfo);
 
           // Find or create folder
           let folder = await storage.getFolderByName(categoryResult.folderName, userId);
