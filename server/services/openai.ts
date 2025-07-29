@@ -47,7 +47,7 @@ Confidence should be between 0.1 and 1.0 based on how certain you are about the 
       ],
       response_format: { type: "json_object" },
       max_tokens: 200,
-      temperature: 0.3,
+      temperature: 0.7,
     });
 
     const result = JSON.parse(response.choices[0].message.content || "{}");
