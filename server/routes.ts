@@ -275,10 +275,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             });
           }
 
-          // Create document record
+          // Create document record with AI-generated name
+          const documentName = categoryResult.documentName + '.pdf'; // Add .pdf extension to the AI-generated name
           const document = await storage.createDocument({
-            filename: file.filename,
-            originalName: file.originalname,
+            filename: file.filename, // Keep the actual stored filename
+            originalName: documentName, // Use AI-generated name for display
             folderId: folder.id,
             userId,
             size: file.size,

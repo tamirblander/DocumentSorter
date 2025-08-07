@@ -10,6 +10,7 @@ export interface CategoryResult {
   confidence: number;
   folderName: string;
   folderColor: string;
+  documentName: string;
 }
 
 export async function categorizeDocument(extractedText: string, existingFolders: Array<{name: string, color: string}> = [], categories: Array<{name: string, color: string}> = []): Promise<CategoryResult> {
@@ -19,7 +20,9 @@ export async function categorizeDocument(extractedText: string, existingFolders:
       messages: [
         {
           role: "system",
-          content: `You are a document categorization expert. Analyze the given document text and determine the most appropriate category and folder name for organization.
+          content: `You are a document categorization and naming expert. Analyze the given document text to:
+1. Determine the most appropriate category and folder
+2. Generate a short, intuitive document name based on its content
 
 IMPORTANT: If there are existing folders that could fit this document, you MUST use one of them instead of creating a new folder. Only create a new folder if none of the existing folders are appropriate.
 
@@ -33,8 +36,15 @@ Respond with JSON in this exact format:
   "category": "Brief category description",
   "confidence": 0.95,
   "folderName": "Descriptive folder name",
-  "folderColor": "#1a73e8"
+  "folderColor": "#1a73e8",
+  "documentName": "Short intuitive name"
 }
+
+DOCUMENT NAMING RULES:
+- Keep the name between 2-5 words maximum
+- Use the most identifying information from the document (e.g., person's name, course name, company name, date/year)
+- Don't include file extensions
+- Examples: "John Smith Resume", "2024 Tax Return", "Insurance Policy ABC123", "Math 101 Syllabus", "Invoice March 2024"
 
 Choose appropriate colors based on the document category. If using an existing folder, use that folder's color. If creating a new folder, use the color associated with the most appropriate category from the available categories above.
 
@@ -53,7 +63,7 @@ Confidence should be between 0.1 and 1.0 based on how certain you are about the 
     const result = JSON.parse(response.choices[0].message.content || "{}");
     
     // Validate the response
-    if (!result.category || !result.folderName || !result.confidence) {
+    if (!result.category || !result.folderName || !result.confidence || !result.documentName) {
       throw new Error("Invalid response format from OpenAI");
     }
 
@@ -62,6 +72,7 @@ Confidence should be between 0.1 and 1.0 based on how certain you are about the 
       confidence: Math.max(0.1, Math.min(1.0, result.confidence)),
       folderName: result.folderName,
       folderColor: result.folderColor || "#1a73e8",
+      documentName: result.documentName,
     };
   } catch (error) {
     console.error("Failed to categorize document:", error);

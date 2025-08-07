@@ -52,11 +52,14 @@ Preferred communication style: Simple, everyday language.
 1. **Upload**: PDF files received via multipart form data with optional OCR toggle
 2. **Storage**: Files stored in local uploads directory
 3. **Text Extraction**: PDF content extracted using pdf-parse-fork library
-4. **OCR Processing** (Optional): For scanned documents, uses pdf2pic + Tesseract.js for image-to-text conversion
+4. **OCR Processing** (Optional): For scanned documents, uses pdf2pic + Tesseract.js for first-page-only text extraction
 5. **Category Initialization**: System ensures user has default categories (Tax, Insurance, Medical, etc.)
 6. **Context Gathering**: System retrieves user's existing folders and customizable categories
-7. **AI Categorization**: OpenAI API analyzes extracted text using user-specific categories and existing folders, strongly preferring existing folders
-8. **Database Storage**: Document metadata and extracted text stored in database with user association
+7. **AI Analysis**: OpenAI API analyzes extracted text to:
+   - Categorize document using user-specific categories and existing folders
+   - Generate short, intuitive document names (2-5 words) based on content
+   - Strongly prefer existing folders over creating new ones
+8. **Database Storage**: Document saved with AI-generated name, metadata, and extracted text with user association
 
 ### Authentication & Authorization
 - **Authentication**: Fully integrated Replit Auth with OpenID Connect for secure user authentication
@@ -75,12 +78,15 @@ Preferred communication style: Simple, everyday language.
 
 1. **Authentication**: User signs in via Replit Auth (OpenID Connect) or sees landing page
 2. **Document Upload**: Authenticated user selects PDF files through drag-and-drop interface with optional OCR toggle for scanned documents
-3. **Processing**: Files are uploaded to server, text is extracted (using OCR for scanned documents when enabled)
-4. **Smart Categorization**: AI analyzes document content using user's configurable categories and existing folders, preferring to use existing folders over creating new ones
-5. **Secure Storage**: Document metadata is stored in database with user association, files saved to disk
+3. **Processing**: Files are uploaded to server, text is extracted (using OCR for scanned documents when enabled - first page only for efficiency)
+4. **Smart Categorization & Naming**: AI analyzes document content to:
+   - Categorize using user's configurable categories and existing folders
+   - Generate intuitive document names based on content (e.g., "John Smith Resume", "Math 101 Syllabus")
+   - Prefer existing folders over creating new ones
+5. **Secure Storage**: Document saved with AI-generated name, metadata stored in database with user association, files saved to disk
 6. **Organization**: Documents are automatically assigned to folders based on intelligent AI analysis
 7. **Management**: Users can view PDFs in browser, download documents, and delete documents/folders (only their own)
-8. **Display**: Frontend displays organized folders and documents with real-time updates, all user-specific data
+8. **Display**: Frontend displays organized folders and documents with AI-generated names and real-time updates, all user-specific data
 
 ## External Dependencies
 
