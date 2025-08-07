@@ -15,12 +15,12 @@ interface UploadModalProps {
   onClose: () => void;
   onUploadStart: (filename: string) => void;
   onUploadSuccess: () => void;
+  ocrEnabled: boolean;
 }
 
-export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess }: UploadModalProps) {
+export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess, ocrEnabled }: UploadModalProps) {
   const [dragActive, setDragActive] = useState(false);
   const [uploadingFiles, setUploadingFiles] = useState<Array<{ name: string; progress: number; status: string }>>([]);
-  const [ocrEnabled, setOcrEnabled] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -168,7 +168,7 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess }:
         clearInterval(progressInterval);
       }
     });
-  }, [uploadMutation, onUploadStart]);
+  }, [uploadMutation, onUploadStart, ocrEnabled]);
 
   const handleBrowseClick = () => {
     fileInputRef.current?.click();
@@ -185,17 +185,7 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess }:
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <div className="flex justify-between items-center">
-            <DialogTitle>Upload Documents</DialogTitle>
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={handleClose}
-              disabled={uploadMutation.isPending}
-            >
-              <X className="w-4 h-4" />
-            </Button>
-          </div>
+          <DialogTitle>Upload Documents</DialogTitle>
         </DialogHeader>
 
         {uploadingFiles.length > 0 ? (
@@ -239,22 +229,14 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess }:
               </div>
               <p className="text-xs text-gray-500">Supports: PDF files up to 10MB</p>
               
-              {/* OCR Toggle */}
-              <div className="flex items-center space-x-3 pt-4 border-t border-gray-200">
-                <Scan className="w-4 h-4 text-gray-600" />
-                <Label htmlFor="ocr-toggle" className="text-sm font-medium text-gray-700">
-                  Enable OCR for scanned documents
-                </Label>
-                <Switch
-                  id="ocr-toggle"
-                  checked={ocrEnabled}
-                  onCheckedChange={setOcrEnabled}
-                />
-              </div>
+              {/* OCR Status Display */}
               {ocrEnabled && (
-                <p className="text-xs text-gray-500 mt-1">
-                  OCR will extract text from scanned PDFs before AI categorization
-                </p>
+                <div className="flex items-center space-x-2 pt-4 border-t border-gray-200">
+                  <Scan className="w-4 h-4 text-green-600" />
+                  <p className="text-sm text-green-700 font-medium">
+                    OCR enabled for scanned documents
+                  </p>
+                </div>
               )}
             </div>
             

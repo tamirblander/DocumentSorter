@@ -2,15 +2,18 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { FolderGrid } from "@/components/folder-grid";
 import { RecentActivity } from "@/components/recent-activity";
 import { UploadModal } from "@/components/upload-modal";
 import { ProcessingModal } from "@/components/processing-modal";
 import { SortingCategoriesModal } from "@/components/sorting-categories-modal";
+import { ProgressBar } from "@/components/ui/progress-bar";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { Search, Bell, Grid3X3, List, Plus, Home as HomeIcon, LogOut, User, Settings } from "lucide-react";
+import { Search, Bell, Grid3X3, List, Plus, Home as HomeIcon, LogOut, User, Settings, Scan } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,6 +28,8 @@ export default function Home() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingFile, setProcessingFile] = useState<string>("");
   const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState(false);
+  const [ocrEnabled, setOcrEnabled] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const { user, isAuthenticated, isLoading } = useAuth();
   const { toast } = useToast();
 
@@ -70,12 +75,22 @@ export default function Home() {
 
   const handleUploadStart = (filename: string) => {
     setIsUploadModalOpen(false);
+    setIsUploading(true);
     setIsProcessing(true);
     setProcessingFile(filename);
   };
 
+  const handleUploadComplete = () => {
+    setIsUploading(false);
+    setIsProcessing(false);
+    setProcessingFile("");
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Global Loading Progress Bar */}
+      <ProgressBar isVisible={isUploading} />
+      
       {/* Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -185,10 +200,25 @@ export default function Home() {
                 <List className="w-4 h-4 text-gray-600" />
               </Button>
             </div>
+
+            {/* OCR Toggle */}
+            <div className="flex items-center space-x-2 bg-white rounded-lg border border-gray-300 px-3 py-2">
+              <Scan className="w-4 h-4 text-gray-600" />
+              <Label htmlFor="main-ocr-toggle" className="text-sm font-medium text-gray-700">
+                OCR
+              </Label>
+              <Switch
+                id="main-ocr-toggle"
+                checked={ocrEnabled}
+                onCheckedChange={setOcrEnabled}
+                size="sm"
+              />
+            </div>
             
             <Button 
               onClick={() => setIsUploadModalOpen(true)}
               className="bg-blue-600 hover:bg-blue-700"
+              disabled={isUploading}
             >
               <Plus className="w-4 h-4 mr-2" />
               Upload Documents
@@ -208,13 +238,14 @@ export default function Home() {
         isOpen={isUploadModalOpen}
         onClose={() => setIsUploadModalOpen(false)}
         onUploadStart={handleUploadStart}
-        onUploadSuccess={handleUploadSuccess}
+        onUploadSuccess={handleUploadComplete}
+        ocrEnabled={ocrEnabled}
       />
 
       <ProcessingModal
         isOpen={isProcessing}
         filename={processingFile}
-        onComplete={handleUploadSuccess}
+        onComplete={handleUploadComplete}
       />
 
       <SortingCategoriesModal
