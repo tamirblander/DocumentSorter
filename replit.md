@@ -49,13 +49,14 @@ Preferred communication style: Simple, everyday language.
 - `DELETE /api/categories/:id` - Delete category
 
 ### File Processing Pipeline
-1. **Upload**: PDF files received via multipart form data
+1. **Upload**: PDF files received via multipart form data with optional OCR toggle
 2. **Storage**: Files stored in local uploads directory
 3. **Text Extraction**: PDF content extracted using pdf-parse-fork library
-4. **Category Initialization**: System ensures user has default categories (Tax, Insurance, Medical, etc.)
-5. **Context Gathering**: System retrieves user's existing folders and customizable categories
-6. **AI Categorization**: OpenAI API analyzes extracted text using user-specific categories and existing folders, strongly preferring existing folders
-7. **Database Storage**: Document metadata and extracted text stored in database with user association
+4. **OCR Processing** (Optional): For scanned documents, uses pdf2pic + Tesseract.js for image-to-text conversion
+5. **Category Initialization**: System ensures user has default categories (Tax, Insurance, Medical, etc.)
+6. **Context Gathering**: System retrieves user's existing folders and customizable categories
+7. **AI Categorization**: OpenAI API analyzes extracted text using user-specific categories and existing folders, strongly preferring existing folders
+8. **Database Storage**: Document metadata and extracted text stored in database with user association
 
 ### Authentication & Authorization
 - **Authentication**: Fully integrated Replit Auth with OpenID Connect for secure user authentication
@@ -73,8 +74,8 @@ Preferred communication style: Simple, everyday language.
 ## Data Flow
 
 1. **Authentication**: User signs in via Replit Auth (OpenID Connect) or sees landing page
-2. **Document Upload**: Authenticated user selects PDF files through drag-and-drop interface
-3. **Processing**: Files are uploaded to server, text is extracted
+2. **Document Upload**: Authenticated user selects PDF files through drag-and-drop interface with optional OCR toggle for scanned documents
+3. **Processing**: Files are uploaded to server, text is extracted (using OCR for scanned documents when enabled)
 4. **Smart Categorization**: AI analyzes document content using user's configurable categories and existing folders, preferring to use existing folders over creating new ones
 5. **Secure Storage**: Document metadata is stored in database with user association, files saved to disk
 6. **Organization**: Documents are automatically assigned to folders based on intelligent AI analysis
@@ -86,6 +87,7 @@ Preferred communication style: Simple, everyday language.
 ### Core Libraries
 - **Database**: @neondatabase/serverless, drizzle-orm for PostgreSQL connectivity
 - **File Processing**: multer, pdf-parse for handling PDF uploads and text extraction
+- **OCR Processing**: pdf2pic, tesseract.js for scanned document text extraction
 - **AI Integration**: OpenAI SDK for document categorization
 - **UI Components**: Extensive Radix UI component library with custom styling
 

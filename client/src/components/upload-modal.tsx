@@ -3,9 +3,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { CloudUpload, X, FileText, RefreshCw } from "lucide-react";
+import { CloudUpload, X, FileText, RefreshCw, Scan } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface UploadModalProps {
@@ -18,6 +20,7 @@ interface UploadModalProps {
 export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess }: UploadModalProps) {
   const [dragActive, setDragActive] = useState(false);
   const [uploadingFiles, setUploadingFiles] = useState<Array<{ name: string; progress: number; status: string }>>([]);
+  const [ocrEnabled, setOcrEnabled] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -28,6 +31,7 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess }:
       Array.from(files).forEach(file => {
         formData.append('files', file);
       });
+      formData.append('ocrEnabled', ocrEnabled.toString());
 
       const response = await apiRequest('POST', '/api/documents/upload', formData);
       return response.json();
@@ -139,9 +143,10 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess }:
         prev.map(file => ({
           ...file,
           progress: Math.min(file.progress + Math.random() * 20, 90),
-          status: file.progress < 30 ? "Uploading..." : 
-                  file.progress < 60 ? "Extracting text..." : 
-                  "Analyzing with AI..."
+          status: file.progress < 20 ? "Uploading..." : 
+                  file.progress < 40 ? (ocrEnabled ? "Processing with OCR..." : "Extracting text...") : 
+                  file.progress < 70 ? "Analyzing with AI..." : 
+                  "Organizing document..."
         }))
       );
     }, 500);
@@ -233,6 +238,24 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess }:
                 <p className="text-sm text-gray-600">or click to browse files</p>
               </div>
               <p className="text-xs text-gray-500">Supports: PDF files up to 10MB</p>
+              
+              {/* OCR Toggle */}
+              <div className="flex items-center space-x-3 pt-4 border-t border-gray-200">
+                <Scan className="w-4 h-4 text-gray-600" />
+                <Label htmlFor="ocr-toggle" className="text-sm font-medium text-gray-700">
+                  Enable OCR for scanned documents
+                </Label>
+                <Switch
+                  id="ocr-toggle"
+                  checked={ocrEnabled}
+                  onCheckedChange={setOcrEnabled}
+                />
+              </div>
+              {ocrEnabled && (
+                <p className="text-xs text-gray-500 mt-1">
+                  OCR will extract text from scanned PDFs before AI categorization
+                </p>
+              )}
             </div>
             
             <input

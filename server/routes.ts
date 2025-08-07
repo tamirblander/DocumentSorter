@@ -8,6 +8,7 @@ import path from "path";
 import fs from "fs";
 import { extractTextFromPDF } from "./services/pdfParser";
 import { categorizeDocument } from "./services/openai";
+import { OCRService } from "./services/ocr";
 
 // Setup multer for file uploads
 const uploadDir = path.join(process.cwd(), "uploads");
@@ -223,9 +224,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       for (const file of files) {
         try {
+          // Check if OCR is enabled
+          const ocrEnabled = req.body.ocrEnabled === 'true';
+          
           // Extract text from PDF
           const buffer = fs.readFileSync(file.path);
-          const extractedText = await extractTextFromPDF(buffer);
+          let extractedText = await extractTextFromPDF(buffer);
+          
+          // If OCR is enabled and the PDF appears to be scanned, use OCR
+          if (ocrEnabled) {
+            const isScanned = await OCRService.isScannedPDF(extractedText);
+            if (isScanned) {
+              console.log(`Document ${file.originalname} appears to be scanned, using OCR...`);
+              try {
+                extractedText = await OCRService.extractTextFromScannedPDF(file.path);
+                console.log(`OCR completed for ${file.originalname}`);
+              } catch (ocrError) {
+                console.warn(`OCR failed for ${file.originalname}, using regular text extraction:`, ocrError);
+                // Fall back to regular text extraction
+              }
+            } else {
+              console.log(`Document ${file.originalname} has searchable text, skipping OCR`);
+            }
+          }
 
           // Categorize document using OpenAI with existing folder context and user categories
           const categoryInfo = categories.map(c => ({ name: c.name, color: c.color }));
