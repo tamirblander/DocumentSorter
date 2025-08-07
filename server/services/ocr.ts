@@ -16,7 +16,7 @@ export class OCRService {
     return this.worker;
   }
 
-  // Extract text from scanned PDF using OCR
+  // Extract text from scanned PDF using OCR (only first page for categorization)
   static async extractTextFromScannedPDF(pdfPath: string): Promise<string> {
     try {
       console.log(`Starting OCR processing for: ${pdfPath}`);
@@ -37,41 +37,39 @@ export class OCRService {
         fs.mkdirSync(tempDir, { recursive: true });
       }
 
-      // Convert PDF pages to images
+      // Convert only the first page to image for categorization
       const convert = fromPath(pdfPath, options);
-      const pages = await convert.bulk(-1, { responseType: "buffer" });
+      const page = await convert(1, { responseType: "buffer" }); // Only page 1
       
-      console.log(`PDF converted to ${pages.length} pages for OCR`);
+      console.log(`First page of PDF converted to image for OCR`);
 
       // Get Tesseract worker
       const worker = await this.getWorker();
       
+      // Process the first page with OCR
+      console.log(`Processing first page with OCR for categorization`);
+      const { data: { text, confidence } } = await worker.recognize(page.buffer);
+      
       let extractedText = "";
       
-      // Process each page with OCR
-      for (let i = 0; i < pages.length; i++) {
-        console.log(`Processing page ${i + 1}/${pages.length} with OCR`);
-        
-        const { data: { text, confidence } } = await worker.recognize(pages[i].buffer);
-        
-        // Only include text if confidence is reasonable
-        if (confidence > 30) {
-          extractedText += `--- Page ${i + 1} ---\n${text.trim()}\n\n`;
-        } else {
-          console.warn(`Low confidence (${confidence}%) on page ${i + 1}, skipping`);
-          extractedText += `--- Page ${i + 1} ---\n[Low quality scan - text extraction uncertain]\n\n`;
-        }
+      // Only include text if confidence is reasonable
+      if (confidence > 20) { // Lower threshold for scanned documents
+        extractedText = text.trim();
+        console.log(`OCR confidence: ${confidence}%`);
+      } else {
+        console.warn(`Very low OCR confidence (${confidence}%), but attempting categorization`);
+        extractedText = text.trim() || "[Unable to extract text from scanned document]";
       }
 
       // Clean up temp files
       this.cleanupTempFiles(tempDir);
 
-      if (extractedText.trim().length === 0) {
+      if (extractedText.length === 0) {
         throw new Error("No text could be extracted from the scanned document");
       }
 
-      console.log(`OCR completed successfully. Extracted ${extractedText.length} characters`);
-      return extractedText.trim();
+      console.log(`OCR completed successfully. Extracted ${extractedText.length} characters from first page`);
+      return extractedText;
 
     } catch (error) {
       console.error('OCR processing failed:', error);
@@ -80,11 +78,16 @@ export class OCRService {
   }
 
   // Check if a PDF contains searchable text (to determine if OCR is needed)
-  static async isScannedPDF(extractedText: string): Promise<boolean> {
+  static async isScannedPDF(extractedText: string | null): Promise<boolean> {
+    // If no text was extracted at all, it's definitely scanned
+    if (!extractedText || extractedText.length === 0) {
+      return true;
+    }
+    
     // If extracted text is very short or mostly whitespace/special chars, likely scanned
     const cleanText = extractedText.replace(/\s+/g, ' ').trim();
-    const hasMinimumText = cleanText.length > 50;
-    const hasAlphanumericContent = /[a-zA-Z0-9]{10,}/.test(cleanText);
+    const hasMinimumText = cleanText.length > 30; // Lower threshold
+    const hasAlphanumericContent = /[a-zA-Z0-9]{5,}/.test(cleanText); // Lower threshold
     
     // Consider it scanned if it has very little readable content
     return !hasMinimumText || !hasAlphanumericContent;

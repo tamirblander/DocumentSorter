@@ -227,25 +227,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Check if OCR is enabled
           const ocrEnabled = req.body.ocrEnabled === 'true';
           
-          // Extract text from PDF
+          // Try to extract text from PDF
           const buffer = fs.readFileSync(file.path);
-          let extractedText = await extractTextFromPDF(buffer);
+          let extractedText = '';
+          let needsOCR = false;
           
-          // If OCR is enabled and the PDF appears to be scanned, use OCR
+          try {
+            extractedText = await extractTextFromPDF(buffer);
+          } catch (error) {
+            console.log(`Regular text extraction failed for ${file.originalname}: ${error}`);
+            needsOCR = true;
+          }
+          
+          // Check if we need OCR (either extraction failed or text is minimal)
           if (ocrEnabled) {
-            const isScanned = await OCRService.isScannedPDF(extractedText);
-            if (isScanned) {
+            if (needsOCR || await OCRService.isScannedPDF(extractedText)) {
               console.log(`Document ${file.originalname} appears to be scanned, using OCR...`);
               try {
                 extractedText = await OCRService.extractTextFromScannedPDF(file.path);
-                console.log(`OCR completed for ${file.originalname}`);
+                console.log(`OCR completed for ${file.originalname}, extracted ${extractedText.length} characters`);
               } catch (ocrError) {
-                console.warn(`OCR failed for ${file.originalname}, using regular text extraction:`, ocrError);
-                // Fall back to regular text extraction
+                console.error(`OCR failed for ${file.originalname}:`, ocrError);
+                // If OCR also fails, throw an error
+                if (!extractedText || extractedText.length === 0) {
+                  throw new Error('Unable to extract text from document using both regular extraction and OCR');
+                }
               }
             } else {
               console.log(`Document ${file.originalname} has searchable text, skipping OCR`);
             }
+          } else if (needsOCR || !extractedText || extractedText.length === 0) {
+            // OCR is disabled but the document needs it
+            throw new Error('This appears to be a scanned document. Please enable OCR to process it.');
           }
 
           // Categorize document using OpenAI with existing folder context and user categories
