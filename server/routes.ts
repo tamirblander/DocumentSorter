@@ -240,46 +240,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
           
           // Check if we need OCR (either extraction failed or text is minimal)
+          let isUnrecognized = false;
+          let folder: any;
+          let documentName: string;
+          let categoryResult: any;
+
           if (ocrEnabled) {
             if (needsOCR || await OCRService.isScannedPDF(extractedText)) {
-              console.log(`Document ${file.originalname} appears to be scanned, using OCR...`);
+              console.log(`Document ${file.originalname} appears to be scanned, using Mistral OCR...`);
               try {
                 extractedText = await OCRService.extractTextFromScannedPDF(file.path);
-                console.log(`OCR completed for ${file.originalname}, extracted ${extractedText.length} characters`);
+                console.log(`Mistral OCR completed for ${file.originalname}, extracted ${extractedText.length} characters`);
               } catch (ocrError) {
-                console.error(`OCR failed for ${file.originalname}:`, ocrError);
-                // If OCR also fails, throw an error
-                if (!extractedText || extractedText.length === 0) {
-                  throw new Error('Unable to extract text from document using both regular extraction and OCR');
-                }
+                console.error(`Mistral OCR failed for ${file.originalname}:`, ocrError);
+                // If OCR fails, place in unrecognized folder
+                isUnrecognized = true;
+                extractedText = `[Failed to extract text using Mistral OCR: ${ocrError}]`;
               }
             } else {
               console.log(`Document ${file.originalname} has searchable text, skipping OCR`);
             }
           } else if (needsOCR || !extractedText || extractedText.length === 0) {
-            // OCR is disabled but the document needs it
-            throw new Error('This appears to be a scanned document. Please enable OCR to process it.');
+            // OCR is disabled but the document needs it - mark as unrecognized
+            isUnrecognized = true;
+            extractedText = '[Scanned document - OCR was not enabled]';
           }
 
-          // Categorize document using OpenAI with existing folder context and user categories
-          const categoryInfo = categories.map(c => ({ name: c.name, color: c.color }));
-          const categoryResult = await categorizeDocument(extractedText, folderInfo, categoryInfo);
+          if (isUnrecognized) {
+            // Place in unrecognized folder
+            folder = await storage.getOrCreateUnrecognizedFolder(userId);
+            documentName = file.originalname; // Keep original filename for unrecognized documents
+            categoryResult = {
+              category: "Unrecognized",
+              folderName: "Unrecognized",
+              folderColor: "#6c757d",
+              documentName: file.originalname.replace('.pdf', ''), // Remove extension for display
+            };
+            console.log(`Document ${file.originalname} placed in unrecognized folder due to processing failure`);
+          } else {
+            // Categorize document using OpenAI with existing folder context and user categories
+            const categoryInfo = categories.map(c => ({ name: c.name, color: c.color }));
+            try {
+              categoryResult = await categorizeDocument(extractedText, folderInfo, categoryInfo);
+              
+              // Find or create folder
+              folder = await storage.getFolderByName(categoryResult.folderName, userId);
+              if (!folder) {
+                folder = await storage.createFolder({
+                  name: categoryResult.folderName,
+                  color: categoryResult.folderColor,
+                  userId,
+                });
+              }
 
-          // Find or create folder
-          let folder = await storage.getFolderByName(categoryResult.folderName, userId);
-          if (!folder) {
-            folder = await storage.createFolder({
-              name: categoryResult.folderName,
-              color: categoryResult.folderColor,
-              userId,
-            });
+              // Create document name with AI-generated name
+              documentName = categoryResult.documentName + '.pdf';
+            } catch (aiError) {
+              console.error(`AI categorization failed for ${file.originalname}:`, aiError);
+              // If AI categorization fails, also place in unrecognized folder
+              folder = await storage.getOrCreateUnrecognizedFolder(userId);
+              documentName = file.originalname;
+              categoryResult = {
+                category: "Unrecognized",
+                folderName: "Unrecognized", 
+                folderColor: "#6c757d",
+                documentName: file.originalname.replace('.pdf', ''),
+              };
+            }
           }
 
-          // Create document record with AI-generated name
-          const documentName = categoryResult.documentName + '.pdf'; // Add .pdf extension to the AI-generated name
+          // Create document record
           const document = await storage.createDocument({
             filename: file.filename, // Keep the actual stored filename
-            originalName: documentName, // Use AI-generated name for display
+            originalName: documentName, // Use AI-generated name or original name for display
             folderId: folder.id,
             userId,
             size: file.size,

@@ -52,14 +52,15 @@ Preferred communication style: Simple, everyday language.
 1. **Upload**: PDF files received via multipart form data with optional OCR toggle
 2. **Storage**: Files stored in local uploads directory
 3. **Text Extraction**: PDF content extracted using pdf-parse-fork library
-4. **OCR Processing** (Optional): For scanned documents, uses pdf2pic + Tesseract.js for first-page-only text extraction
-5. **Category Initialization**: System ensures user has default categories (Tax, Insurance, Medical, etc.)
-6. **Context Gathering**: System retrieves user's existing folders and customizable categories
-7. **AI Analysis**: OpenAI API analyzes extracted text to:
+4. **OCR Processing** (Optional): For scanned documents, uses Mistral OCR API for superior text extraction
+5. **Error Handling**: Documents that fail OCR or AI processing are placed in "Unrecognized" folder
+6. **Category Initialization**: System ensures user has default categories (Tax, Insurance, Medical, etc.)
+7. **Context Gathering**: System retrieves user's existing folders and customizable categories
+8. **AI Analysis**: OpenAI API analyzes extracted text to:
    - Categorize document using user-specific categories and existing folders
    - Generate short, intuitive document names (2-5 words) based on content
    - Strongly prefer existing folders over creating new ones
-8. **Database Storage**: Document saved with AI-generated name, metadata, and extracted text with user association
+9. **Database Storage**: Document saved with AI-generated name, metadata, and extracted text with user association
 
 ### Authentication & Authorization
 - **Authentication**: Fully integrated Replit Auth with OpenID Connect for secure user authentication
@@ -93,8 +94,8 @@ Preferred communication style: Simple, everyday language.
 ### Core Libraries
 - **Database**: @neondatabase/serverless, drizzle-orm for PostgreSQL connectivity
 - **File Processing**: multer, pdf-parse for handling PDF uploads and text extraction
-- **OCR Processing**: pdf2pic, tesseract.js for scanned document text extraction
-- **AI Integration**: OpenAI SDK for document categorization
+- **OCR Processing**: Mistral OCR API for advanced scanned document text extraction
+- **AI Integration**: OpenAI SDK for document categorization and intelligent naming
 - **UI Components**: Extensive Radix UI component library with custom styling
 
 ### Development Tools
@@ -120,7 +121,8 @@ Preferred communication style: Simple, everyday language.
 ### Environment Configuration
 - `NODE_ENV` determines development vs production mode
 - `DATABASE_URL` for PostgreSQL connection
-- `OPENAI_API_KEY` for AI document categorization
+- `OPENAI_API_KEY` for AI document categorization and intelligent naming
+- `MISTRAL_API_KEY` for advanced OCR processing of scanned documents
 - File uploads stored in local `uploads` directory
 
 The application follows a clean separation of concerns with shared TypeScript types between frontend and backend, comprehensive error handling, and a responsive design that works across desktop and mobile devices.

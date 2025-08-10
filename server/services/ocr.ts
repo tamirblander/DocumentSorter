@@ -1,79 +1,72 @@
-import { createWorker } from 'tesseract.js';
-import { fromPath } from 'pdf2pic';
 import fs from 'fs';
 import path from 'path';
 
 export class OCRService {
-  private static worker: any = null;
-
-  // Initialize Tesseract worker (singleton pattern for performance)
-  private static async getWorker() {
-    if (!this.worker) {
-      this.worker = await createWorker('eng');
-      await this.worker.loadLanguage('eng');
-      await this.worker.initialize('eng');
-    }
-    return this.worker;
-  }
-
-  // Extract text from scanned PDF using OCR (only first page for categorization)
+  // Extract text from scanned PDF using Mistral OCR API
   static async extractTextFromScannedPDF(pdfPath: string): Promise<string> {
     try {
-      console.log(`Starting OCR processing for: ${pdfPath}`);
+      console.log(`Starting Mistral OCR processing for: ${pdfPath}`);
       
-      // Configure pdf2pic for high-quality image conversion
-      const options = {
-        density: 300,           // High DPI for better OCR accuracy
-        saveFilename: `page_${Date.now()}`,
-        savePath: path.join(process.cwd(), 'temp_ocr'),
-        format: "png" as const,
-        width: 2000,           // Large size for better text recognition
-        height: 2829           // A4 aspect ratio at high resolution
-      };
-
-      // Create temp directory if it doesn't exist
-      const tempDir = options.savePath;
-      if (!fs.existsSync(tempDir)) {
-        fs.mkdirSync(tempDir, { recursive: true });
+      const apiKey = process.env.MISTRAL_API_KEY;
+      if (!apiKey) {
+        throw new Error('MISTRAL_API_KEY environment variable is not set');
       }
 
-      // Convert only the first page to image for categorization
-      const convert = fromPath(pdfPath, options);
-      const page = await convert(1, { responseType: "buffer" }); // Only page 1
-      
-      console.log(`First page of PDF converted to image for OCR`);
+      // Read PDF file and convert to base64
+      const pdfBuffer = fs.readFileSync(pdfPath);
+      const base64Data = `data:application/pdf;base64,${pdfBuffer.toString('base64')}`;
 
-      // Get Tesseract worker
-      const worker = await this.getWorker();
-      
-      // Process the first page with OCR
-      console.log(`Processing first page with OCR for categorization`);
-      const { data: { text, confidence } } = await worker.recognize(page.buffer);
-      
-      let extractedText = "";
-      
-      // Only include text if confidence is reasonable
-      if (confidence > 20) { // Lower threshold for scanned documents
-        extractedText = text.trim();
-        console.log(`OCR confidence: ${confidence}%`);
-      } else {
-        console.warn(`Very low OCR confidence (${confidence}%), but attempting categorization`);
-        extractedText = text.trim() || "[Unable to extract text from scanned document]";
+      console.log(`PDF converted to base64, calling Mistral OCR API...`);
+
+      // Call Mistral OCR API
+      const response = await fetch('https://api.mistral.ai/v1/ocr', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: "mistral-ocr-latest",
+          document: {
+            type: "document_url",
+            document_url: base64Data
+          },
+          include_image_base64: true
+        })
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`Mistral OCR API error: ${response.status} - ${errorText}`);
+        throw new Error(`Mistral OCR API failed: ${response.status} - ${errorText}`);
       }
 
-      // Clean up temp files
-      this.cleanupTempFiles(tempDir);
-
-      if (extractedText.length === 0) {
-        throw new Error("No text could be extracted from the scanned document");
+      const result = await response.json();
+      
+      // Extract text from Mistral OCR response
+      let extractedText = '';
+      if (result.content && Array.isArray(result.content)) {
+        extractedText = result.content
+          .filter((item: any) => item.type === 'text')
+          .map((item: any) => item.text)
+          .join(' ')
+          .trim();
+      } else if (result.text) {
+        extractedText = result.text.trim();
+      } else if (result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content) {
+        extractedText = result.choices[0].message.content.trim();
       }
 
-      console.log(`OCR completed successfully. Extracted ${extractedText.length} characters from first page`);
+      if (!extractedText || extractedText.length === 0) {
+        throw new Error("No text could be extracted from the document using Mistral OCR");
+      }
+
+      console.log(`Mistral OCR completed successfully. Extracted ${extractedText.length} characters`);
       return extractedText;
 
     } catch (error) {
-      console.error('OCR processing failed:', error);
-      throw new Error(`OCR failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      console.error('Mistral OCR processing failed:', error);
+      throw new Error(`Mistral OCR failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 
@@ -92,40 +85,4 @@ export class OCRService {
     // Consider it scanned if it has very little readable content
     return !hasMinimumText || !hasAlphanumericContent;
   }
-
-  // Clean up temporary OCR files
-  private static cleanupTempFiles(tempDir: string) {
-    try {
-      if (fs.existsSync(tempDir)) {
-        const files = fs.readdirSync(tempDir);
-        for (const file of files) {
-          const filePath = path.join(tempDir, file);
-          if (fs.statSync(filePath).isFile()) {
-            fs.unlinkSync(filePath);
-          }
-        }
-      }
-    } catch (error) {
-      console.warn('Failed to cleanup OCR temp files:', error);
-    }
-  }
-
-  // Terminate worker when shutting down
-  static async terminate() {
-    if (this.worker) {
-      await this.worker.terminate();
-      this.worker = null;
-    }
-  }
 }
-
-// Cleanup on process exit
-process.on('SIGINT', async () => {
-  await OCRService.terminate();
-  process.exit(0);
-});
-
-process.on('SIGTERM', async () => {
-  await OCRService.terminate();
-  process.exit(0);
-});

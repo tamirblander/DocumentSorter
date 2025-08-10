@@ -251,6 +251,19 @@ export class DatabaseStorage implements IStorage {
       });
     }
   }
+
+  // Get or create the "unrecognized" folder for documents that fail processing
+  async getOrCreateUnrecognizedFolder(userId: string): Promise<Folder> {
+    let folder = await this.getFolderByName("Unrecognized", userId);
+    if (!folder) {
+      folder = await this.createFolder({
+        name: "Unrecognized",
+        color: "#6c757d", // Gray color for unrecognized documents
+        userId,
+      });
+    }
+    return folder;
+  }
 }
 
 export const storage = new DatabaseStorage();
