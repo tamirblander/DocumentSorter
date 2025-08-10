@@ -6,6 +6,8 @@ import { UploadModal } from "@/components/upload-modal";
 import { ProcessingModal } from "@/components/processing-modal";
 import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -24,7 +26,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, FileText, MoreVertical, SortAsc, Filter, Eye, Download, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, FileText, MoreVertical, SortAsc, Filter, Eye, Download, Trash2, FileSearch } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { Folder, Document } from "@shared/schema";
 
@@ -37,6 +39,7 @@ export default function FolderPage() {
   const [processingFile, setProcessingFile] = useState<string>("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<{ type: 'document' | 'folder', id: number, name: string } | null>(null);
+  const [ocrEnabled, setOcrEnabled] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { isAuthenticated, isLoading } = useAuth();
@@ -234,7 +237,7 @@ export default function FolderPage() {
                   <span className="text-white text-sm font-bold">📁</span>
                 </div>
                 <div>
-                  <h1 className="text-xl font-semibold text-gray-900">{folder.name}</h1>
+                  <h1 className="text-xl font-semibold text-gray-900 doc-name">{folder.name}</h1>
                   <p className="text-sm text-gray-600">
                     {documents ? `${documents.length} documents` : "Loading..."}
                   </p>
@@ -242,6 +245,19 @@ export default function FolderPage() {
               </div>
             </div>
             <div className="flex items-center space-x-3">
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="ocr-mode"
+                  checked={ocrEnabled}
+                  onCheckedChange={setOcrEnabled}
+                  className="data-[state=checked]:bg-blue-600"
+                />
+                <Label htmlFor="ocr-mode" className="text-sm text-gray-700 flex items-center gap-1 cursor-pointer">
+                  <FileSearch className="w-4 h-4" />
+                  OCR Mode
+                </Label>
+              </div>
+              
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon">
@@ -301,7 +317,7 @@ export default function FolderPage() {
                         <FileText className="w-5 h-5 text-red-600" />
                       </div>
                       <div className="flex-1">
-                        <h4 className="font-medium text-gray-900">{document.originalName}</h4>
+                        <h4 className="font-medium text-gray-900 doc-name">{document.originalName}</h4>
                         <p className="text-sm text-gray-600">{formatFileSize(document.size)}</p>
                       </div>
                       <div className="text-right">
@@ -372,6 +388,7 @@ export default function FolderPage() {
         onClose={() => setIsUploadModalOpen(false)}
         onUploadStart={handleUploadStart}
         onUploadSuccess={handleUploadSuccess}
+        ocrEnabled={ocrEnabled}
       />
 
       <ProcessingModal

@@ -234,14 +234,15 @@ export class DatabaseStorage implements IStorage {
 
   async initializeDefaultCategories(userId: string): Promise<void> {
     const defaultCategories = [
-      { name: "Tax Documents", color: "#ea4335" },
-      { name: "Insurance", color: "#fbbc04" },
-      { name: "Bank/Financial", color: "#34a853" },
-      { name: "Medical", color: "#9c27b0" },
-      { name: "Legal", color: "#1a73e8" },
-      { name: "Utilities", color: "#ff9800" },
-      { name: "Employment", color: "#607d8b" },
-      { name: "Other", color: "#1a73e8" },
+      { name: "Tax Documents / מסמכי מס", color: "#ea4335" },
+      { name: "Insurance / ביטוח", color: "#fbbc04" },
+      { name: "Bank/Financial / בנק/פיננסי", color: "#34a853" },
+      { name: "Medical / רפואי", color: "#9c27b0" },
+      { name: "Legal / משפטי", color: "#1a73e8" },
+      { name: "Utilities / חשבונות", color: "#ff9800" },
+      { name: "Employment / תעסוקה", color: "#607d8b" },
+      { name: "Education / חינוך", color: "#00bcd4" },
+      { name: "Other / אחר", color: "#1a73e8" },
     ];
 
     for (const category of defaultCategories) {

@@ -62,7 +62,7 @@ export function FolderGrid({ folders, isLoading }: FolderGridProps) {
                     fill={folder.color}
                   />
                 </div>
-                <h3 className="font-medium text-gray-900 text-sm mb-1">{folder.name}</h3>
+                <h3 className="font-medium text-gray-900 text-sm mb-1 doc-name">{folder.name}</h3>
                 <p className="text-gray-600 text-xs">
                   {folder.documentCount} {folder.documentCount === 1 ? 'file' : 'files'}
                 </p>

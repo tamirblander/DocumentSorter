@@ -18,7 +18,7 @@ export class OCRService {
 
       console.log(`PDF converted to base64, calling Mistral OCR API...`);
 
-      // Call Mistral OCR API
+      // Call Mistral OCR API - it automatically handles multiple languages including Hebrew
       const response = await fetch('https://api.mistral.ai/v1/ocr', {
         method: 'POST',
         headers: {
@@ -30,8 +30,7 @@ export class OCRService {
           document: {
             type: "document_url",
             document_url: base64Data
-          },
-          include_image_base64: true
+          }
         })
       });
 
@@ -42,19 +41,32 @@ export class OCRService {
       }
 
       const result = await response.json();
+      console.log(`Mistral OCR API response structure:`, JSON.stringify(result, null, 2).substring(0, 500));
       
-      // Extract text from Mistral OCR response
+      // Extract text from Mistral OCR response - the actual format is pages[].markdown
       let extractedText = '';
-      if (result.content && Array.isArray(result.content)) {
-        extractedText = result.content
-          .filter((item: any) => item.type === 'text')
-          .map((item: any) => item.text)
-          .join(' ')
+      
+      // Mistral OCR returns text in pages array with markdown field
+      if (result.pages && Array.isArray(result.pages)) {
+        extractedText = result.pages
+          .map((page: any) => page.markdown || '')
+          .join('\n')
           .trim();
-      } else if (result.text) {
-        extractedText = result.text.trim();
-      } else if (result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content) {
-        extractedText = result.choices[0].message.content.trim();
+      }
+      
+      // Clean up the extracted text
+      if (extractedText) {
+        // Remove single dots that might be placeholders for empty pages
+        if (extractedText === '.' || extractedText === '.\n.') {
+          extractedText = '';
+        } else {
+          console.log(`Extracted text preview (first 200 chars): ${extractedText.substring(0, 200)}`);
+          // Check if text contains Hebrew characters
+          const hasHebrew = /[\u0590-\u05FF]/.test(extractedText);
+          if (hasHebrew) {
+            console.log(`Hebrew text detected in OCR result`);
+          }
+        }
       }
 
       if (!extractedText || extractedText.length === 0) {

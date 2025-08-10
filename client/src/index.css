@@ -2,6 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+/* RTL Support for Hebrew text */
+[dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+}
+
+.rtl-auto {
+  direction: auto;
+  text-align: start;
+}
+
+/* Enable proper text direction detection */
+.doc-name {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+
 :root {
   --background: hsl(0, 0%, 100%);
   --foreground: hsl(20, 14.3%, 4.1%);

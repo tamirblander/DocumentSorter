@@ -53,6 +53,8 @@ Preferred communication style: Simple, everyday language.
 2. **Storage**: Files stored in local uploads directory
 3. **Text Extraction**: PDF content extracted using pdf-parse-fork library
 4. **OCR Processing** (Optional): For scanned documents, uses Mistral OCR API for superior text extraction
+   - Fixed: Mistral OCR response format correctly parsed from `pages[].markdown` structure
+   - Full support for Hebrew text extraction and processing
 5. **Error Handling**: Documents that fail OCR or AI processing are placed in "Unrecognized" folder
 6. **Category Initialization**: System ensures user has default categories (Tax, Insurance, Medical, etc.)
 7. **Context Gathering**: System retrieves user's existing folders and customizable categories
@@ -60,6 +62,7 @@ Preferred communication style: Simple, everyday language.
    - Categorize document using user-specific categories and existing folders
    - Generate short, intuitive document names (2-5 words) based on content
    - Strongly prefer existing folders over creating new ones
+   - Full support for Hebrew document categorization with bilingual prompts
 9. **Database Storage**: Document saved with AI-generated name, metadata, and extracted text with user association
 
 ### Authentication & Authorization
@@ -94,8 +97,8 @@ Preferred communication style: Simple, everyday language.
 ### Core Libraries
 - **Database**: @neondatabase/serverless, drizzle-orm for PostgreSQL connectivity
 - **File Processing**: multer, pdf-parse for handling PDF uploads and text extraction
-- **OCR Processing**: Mistral OCR API for advanced scanned document text extraction
-- **AI Integration**: OpenAI SDK for document categorization and intelligent naming
+- **OCR Processing**: Mistral OCR API for advanced scanned document text extraction (supports Hebrew)
+- **AI Integration**: OpenAI SDK for document categorization and intelligent naming (bilingual Hebrew/English support)
 - **UI Components**: Extensive Radix UI component library with custom styling
 
 ### Development Tools
@@ -126,3 +129,12 @@ Preferred communication style: Simple, everyday language.
 - File uploads stored in local `uploads` directory
 
 The application follows a clean separation of concerns with shared TypeScript types between frontend and backend, comprehensive error handling, and a responsive design that works across desktop and mobile devices.
+
+## Recent Changes (January 2025)
+
+### Hebrew Text Support (Critical Feature)
+- **Fixed Mistral OCR API Response Parsing**: Corrected extraction of text from `pages[].markdown` structure instead of incorrect response formats
+- **Added RTL Support**: Implemented right-to-left text display for Hebrew documents throughout the UI
+- **Bilingual AI Processing**: Enhanced OpenAI categorization to handle Hebrew documents with bilingual prompts
+- **UI Updates**: Added `.doc-name` CSS class with `unicode-bidi: plaintext` for proper Hebrew text rendering
+- **OCR Toggle**: Added OCR mode switch in both main header and folder page for easy access
