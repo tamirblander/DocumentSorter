@@ -139,3 +139,9 @@ The application follows a clean separation of concerns with shared TypeScript ty
 - **UI Updates**: Added `.doc-name` CSS class with `unicode-bidi: plaintext` for proper Hebrew text rendering
 - **OCR Toggle**: Added OCR mode switch in both main header and folder page for easy access
 - **Fixed Hebrew PDF Viewing/Downloading**: Implemented RFC 5987 encoding for Content-Disposition headers to properly handle Hebrew filenames in HTTP responses
+
+### UI Optimization & User Experience Improvements
+- **Optimistic Updates**: Implemented immediate UI feedback for all deletions (documents, folders, categories) without waiting for server response
+- **Fixed Floating Progress Indicator**: Clean top-right corner progress tracker for document uploads with no intrusive center modals
+- **Category Auto-Recreation Fix**: Added `categoriesInitialized` flag to prevent automatic recreation of default categories after user deletion
+- **Improved Error Handling**: Enhanced category deletion with better error messages and rollback on failure

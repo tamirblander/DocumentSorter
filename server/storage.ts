@@ -42,6 +42,7 @@ export interface IStorage {
   updateCategory(id: number, updates: Partial<InsertCategory>, userId: string): Promise<Category | undefined>;
   deleteCategory(id: number, userId: string): Promise<boolean>;
   initializeDefaultCategories(userId: string): Promise<void>;
+  markCategoriesAsInitialized(userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -251,6 +252,13 @@ export class DatabaseStorage implements IStorage {
         userId,
       });
     }
+  }
+
+  async markCategoriesAsInitialized(userId: string): Promise<void> {
+    await db
+      .update(users)
+      .set({ categoriesInitialized: true })
+      .where(eq(users.id, userId));
   }
 
   // Get or create the "unrecognized" folder for documents that fail processing

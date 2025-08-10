@@ -158,10 +158,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       let categories = await storage.getAllCategories(userId);
       
-      // Initialize default categories if none exist
+      // Initialize default categories only if none exist AND user hasn't initialized them before
       if (categories.length === 0) {
-        await storage.initializeDefaultCategories(userId);
-        categories = await storage.getAllCategories(userId);
+        const user = await storage.getUser(userId);
+        if (!user?.categoriesInitialized) {
+          await storage.initializeDefaultCategories(userId);
+          await storage.markCategoriesAsInitialized(userId);
+          categories = await storage.getAllCategories(userId);
+        }
       }
 
       res.json(categories);
@@ -241,8 +245,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       let categories = await storage.getAllCategories(userId);
       if (categories.length === 0) {
-        await storage.initializeDefaultCategories(userId);
-        categories = await storage.getAllCategories(userId);
+        const user = await storage.getUser(userId);
+        if (!user?.categoriesInitialized) {
+          await storage.initializeDefaultCategories(userId);
+          await storage.markCategoriesAsInitialized(userId);
+          categories = await storage.getAllCategories(userId);
+        }
       }
 
       for (const file of files) {
