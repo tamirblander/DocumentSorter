@@ -86,16 +86,16 @@ export function FolderGrid({ folders, isLoading, viewMode = 'grid' }: FolderGrid
           {folders.map((folder) => (
             <Link key={folder.id} href={`/folder/${folder.id}`}>
               <div className="flex items-center p-4 hover:bg-gray-50 transition-colors cursor-pointer">
-                <div className="w-10 h-10 mr-4 flex items-center justify-center">
+                <div className="w-10 h-10 flex items-center justify-center flex-shrink-0">
                   <FolderIcon 
                     className="w-8 h-8" 
                     style={{ color: folder.color }}
                     fill={folder.color}
                   />
                 </div>
-                <div className="flex-1">
-                  <h3 className="font-medium text-gray-900 doc-name">{folder.name}</h3>
-                  <div className="flex items-center space-x-3 text-sm text-gray-600 mt-1">
+                <div className="flex-1 mx-4 text-center">
+                  <h3 className="font-medium text-gray-900 doc-name" style={{ unicodeBidi: 'plaintext' }}>{folder.name}</h3>
+                  <div className="flex items-center justify-center space-x-3 text-sm text-gray-600 mt-1">
                     <span className="flex items-center">
                       <FileText className="w-3 h-3 mr-1" />
                       {folder.documentCount} {folder.documentCount === 1 ? 'file' : 'files'}
@@ -106,7 +106,7 @@ export function FolderGrid({ folders, isLoading, viewMode = 'grid' }: FolderGrid
                     </span>
                   </div>
                 </div>
-                <div className="text-right text-sm text-gray-500">
+                <div className="text-right text-sm text-gray-500 flex-shrink-0 min-w-[140px]">
                   {formatDate(folder.updatedAt)}
                 </div>
               </div>
