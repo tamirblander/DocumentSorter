@@ -86,27 +86,31 @@ export function FolderGrid({ folders, isLoading, viewMode = 'grid' }: FolderGrid
           {folders.map((folder) => (
             <Link key={folder.id} href={`/folder/${folder.id}`}>
               <div className="flex items-center p-4 hover:bg-gray-50 transition-colors cursor-pointer">
-                <div className="w-10 h-10 mr-4 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 mr-3 flex items-center justify-center flex-shrink-0">
                   <FolderIcon 
-                    className="w-8 h-8" 
+                    className="w-6 h-6" 
                     style={{ color: folder.color }}
                     fill={folder.color}
                   />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-medium text-gray-900 doc-name truncate pl-[0px] pr-[0px] ml-[0px] mr-[0px] text-center" style={{ unicodeBidi: 'plaintext', direction: 'ltr' }}>{folder.name}</h3>
-                  <div className="flex items-center space-x-3 text-sm text-gray-600 mt-1">
-                    <span className="flex items-center">
-                      <FileText className="w-3 h-3 mr-1" />
-                      {folder.documentCount} {folder.documentCount === 1 ? 'file' : 'files'}
-                    </span>
-                    <span className="flex items-center">
-                      <Clock className="w-3 h-3 mr-1" />
-                      {formatLastModified(folder.updatedAt)}
-                    </span>
-                  </div>
+                
+                <div className="flex-1 min-w-0 mr-4">
+                  <h3 className="font-medium text-gray-900 doc-name truncate text-sm" style={{ unicodeBidi: 'plaintext' }}>
+                    {folder.name}
+                  </h3>
                 </div>
-                <div className="text-right text-sm text-gray-500 flex-shrink-0 ml-4">
+                
+                <div className="flex items-center text-xs text-gray-600 mr-4 flex-shrink-0 min-w-[80px]">
+                  <FileText className="w-3 h-3 mr-1" />
+                  <span>{folder.documentCount} {folder.documentCount === 1 ? 'file' : 'files'}</span>
+                </div>
+                
+                <div className="flex items-center text-xs text-gray-600 mr-4 flex-shrink-0 min-w-[120px]">
+                  <Clock className="w-3 h-3 mr-1" />
+                  <span>{formatLastModified(folder.updatedAt)}</span>
+                </div>
+                
+                <div className="text-right text-xs text-gray-500 flex-shrink-0 min-w-[130px]">
                   {formatDate(folder.updatedAt)}
                 </div>
               </div>
