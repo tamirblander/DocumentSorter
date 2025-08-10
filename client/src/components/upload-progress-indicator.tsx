@@ -30,21 +30,17 @@ export function UploadProgressIndicator({ uploads, isVisible }: UploadProgressIn
 
   if (!show || uploads.length === 0) return null;
 
-  const hasActiveUploads = uploads.some(u => u.status === 'uploading' || u.status === 'processing');
-
   return (
     <div className={cn(
-      "fixed top-20 right-4 z-40 w-80 bg-white rounded-lg shadow-lg border-2 transition-all duration-300 relative",
-      hasActiveUploads ? "border-blue-400" : "border-gray-200",
-      show ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"
+      "fixed top-20 right-4 z-40 w-80 bg-white rounded-lg shadow-lg border border-gray-200 transition-opacity duration-300",
+      show ? "opacity-100" : "opacity-0 pointer-events-none"
     )}>
-      {/* Animated moving border when processing */}
-      {hasActiveUploads && (
-        <div className="absolute -inset-1 bg-gradient-to-r from-blue-400 via-cyan-400 to-purple-400 rounded-lg opacity-20 animate-moving-border pointer-events-none -z-10" />
-      )}
       <div className="p-3 border-b border-gray-100">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium text-gray-900">Processing Documents</h3>
+          <div className="flex items-center space-x-2">
+            <Loader2 className="w-4 h-4 text-blue-500 animate-spin" />
+            <h3 className="text-sm font-medium text-gray-900">Processing Documents</h3>
+          </div>
           <span className="text-xs text-gray-500">
             {uploads.filter(u => u.status === 'complete').length}/{uploads.length}
           </span>

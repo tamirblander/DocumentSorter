@@ -133,24 +133,6 @@
   animation: fadeIn 0.3s ease-out;
 }
 
-/* Moving border animation for progress indicator */
-@keyframes movingBorder {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-.animate-moving-border {
-  background-size: 400% 400%;
-  animation: movingBorder 2s ease infinite;
-}
-
 /* Improved focus states */
 .focus-ring {
   @apply focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2;

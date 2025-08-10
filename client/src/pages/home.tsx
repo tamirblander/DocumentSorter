@@ -9,7 +9,7 @@ import { RecentActivity } from "@/components/recent-activity";
 import { UploadModal } from "@/components/upload-modal";
 import { ProcessingModal } from "@/components/processing-modal";
 import { SortingCategoriesModal } from "@/components/sorting-categories-modal";
-
+import { ProgressBar } from "@/components/ui/progress-bar";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -93,6 +93,8 @@ export default function Home({ onUploadProgress }: HomeProps) {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Global Loading Progress Bar */}
+      <ProgressBar isVisible={isUploading} />
       
       {/* Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-40">

@@ -140,12 +140,6 @@ The application follows a clean separation of concerns with shared TypeScript ty
 - **OCR Toggle**: Added OCR mode switch in both main header and folder page for easy access
 - **Fixed Hebrew PDF Viewing/Downloading**: Implemented RFC 5987 encoding for Content-Disposition headers to properly handle Hebrew filenames in HTTP responses
 
-### UI/UX Improvements (January 2025)
-- **Optimistic Deletions**: All document, folder, and category deletions now show immediate UI feedback without waiting for server response
-- **Fixed Category Auto-Recreation**: Added user preference flag to prevent categories from being automatically recreated after intentional deletion
-- **Enhanced Progress Indicator**: Removed intrusive top loading bar, replaced with animated moving border around floating progress indicator
-- **Animated Border Effects**: Added gradient moving border animation that activates during document processing for better visual feedback
-
 ### UI Optimization & User Experience Improvements
 - **Optimistic Updates**: Implemented immediate UI feedback for all deletions (documents, folders, categories) without waiting for server response
 - **Fixed Floating Progress Indicator**: Clean top-right corner progress tracker for document uploads with no intrusive center modals
