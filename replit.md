@@ -145,3 +145,9 @@ The application follows a clean separation of concerns with shared TypeScript ty
 - **Fixed Floating Progress Indicator**: Clean top-right corner progress tracker for document uploads with no intrusive center modals
 - **Category Auto-Recreation Fix**: Added `categoriesInitialized` flag to prevent automatic recreation of default categories after user deletion
 - **Improved Error Handling**: Enhanced category deletion with better error messages and rollback on failure
+
+### Folder Download & Direct Upload Features (August 2025)
+- **Folder Download as ZIP**: Added download functionality that creates ZIP files of entire folders with proper Hebrew filename support using archiver library
+- **Direct Folder Upload**: Added "Add Documents" option in folder three-dot menu for uploading files directly to specific folders without AI/OCR processing
+- **Hebrew Filename Support**: Implemented proper UTF-8 encoding handling and filename decoding middleware to fix Hebrew character corruption in uploaded document names
+- **Dual Upload Modes**: System now supports both AI-powered categorization (main upload) and direct folder uploads (no processing)

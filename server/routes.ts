@@ -228,8 +228,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Middleware to fix Hebrew filename encoding
+  const fixHebrewFilenames = (req: any, res: any, next: any) => {
+    if (req.files && Array.isArray(req.files)) {
+      req.files.forEach((file: any) => {
+        if (file.originalname) {
+          // Try to decode Hebrew filenames that might be encoded incorrectly
+          try {
+            const decoded = decodeURIComponent(escape(file.originalname));
+            file.originalname = decoded;
+          } catch (e) {
+            // If decoding fails, keep original
+            console.log('Could not decode filename:', file.originalname);
+          }
+        }
+      });
+    }
+    next();
+  };
+
   // Upload documents directly to a specific folder (protected route)
-  app.post("/api/folders/:folderId/upload", isAuthenticated, upload.array('files'), async (req: any, res) => {
+  app.post("/api/folders/:folderId/upload", isAuthenticated, upload.array('files'), fixHebrewFilenames, async (req: any, res) => {
     try {
       const files = req.files as Express.Multer.File[];
       const folderId = parseInt(req.params.folderId);
@@ -310,7 +329,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Upload and categorize documents (protected route)
-  app.post("/api/documents/upload", isAuthenticated, upload.array('files'), async (req: any, res) => {
+  app.post("/api/documents/upload", isAuthenticated, upload.array('files'), fixHebrewFilenames, async (req: any, res) => {
     try {
       const files = req.files as Express.Multer.File[];
       
