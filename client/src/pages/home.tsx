@@ -12,6 +12,7 @@ import { SortingCategoriesModal } from "@/components/sorting-categories-modal";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { useAuth } from "@/hooks/useAuth";
 import { useOcrState } from "@/hooks/useOcrState";
+import { useViewMode } from "@/hooks/useViewMode";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Search, Bell, Grid3X3, List, Plus, Home as HomeIcon, LogOut, User, Settings, Scan } from "lucide-react";
@@ -34,6 +35,7 @@ export default function Home({ onUploadProgress }: HomeProps) {
   const [processingFile, setProcessingFile] = useState<string>("");
   const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState(false);
   const [ocrEnabled, setOcrEnabled] = useOcrState();
+  const [viewMode, setViewMode] = useViewMode();
   const [isUploading, setIsUploading] = useState(false);
   const { user, isAuthenticated, isLoading } = useAuth();
   const { toast } = useToast();
@@ -199,11 +201,23 @@ export default function Home({ onUploadProgress }: HomeProps) {
             </Button>
             
             <div className="flex bg-white rounded-lg border border-gray-300 p-1">
-              <Button variant="ghost" size="icon" className="h-8 w-8">
-                <Grid3X3 className="w-4 h-4 text-gray-600" />
+              <Button 
+                variant={viewMode === 'grid' ? 'default' : 'ghost'} 
+                size="icon" 
+                className={`h-8 w-8 ${viewMode === 'grid' ? 'bg-blue-600 hover:bg-blue-700' : ''}`}
+                onClick={() => setViewMode('grid')}
+                title="Grid view"
+              >
+                <Grid3X3 className={`w-4 h-4 ${viewMode === 'grid' ? 'text-white' : 'text-gray-600'}`} />
               </Button>
-              <Button variant="ghost" size="icon" className="h-8 w-8">
-                <List className="w-4 h-4 text-gray-600" />
+              <Button 
+                variant={viewMode === 'list' ? 'default' : 'ghost'} 
+                size="icon" 
+                className={`h-8 w-8 ${viewMode === 'list' ? 'bg-blue-600 hover:bg-blue-700' : ''}`}
+                onClick={() => setViewMode('list')}
+                title="List view"
+              >
+                <List className={`w-4 h-4 ${viewMode === 'list' ? 'text-white' : 'text-gray-600'}`} />
               </Button>
             </div>
 
@@ -233,7 +247,7 @@ export default function Home({ onUploadProgress }: HomeProps) {
         </div>
 
         {/* Folder Grid */}
-        <FolderGrid folders={folders} isLoading={foldersLoading} />
+        <FolderGrid folders={folders} isLoading={foldersLoading} viewMode={viewMode} />
 
         {/* Recent Activity */}
         <RecentActivity />
