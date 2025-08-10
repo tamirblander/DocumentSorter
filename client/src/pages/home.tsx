@@ -11,6 +11,7 @@ import { ProcessingModal } from "@/components/processing-modal";
 import { SortingCategoriesModal } from "@/components/sorting-categories-modal";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { useAuth } from "@/hooks/useAuth";
+import { useOcrState } from "@/hooks/useOcrState";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Search, Bell, Grid3X3, List, Plus, Home as HomeIcon, LogOut, User, Settings, Scan } from "lucide-react";
@@ -32,7 +33,7 @@ export default function Home({ onUploadProgress }: HomeProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingFile, setProcessingFile] = useState<string>("");
   const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState(false);
-  const [ocrEnabled, setOcrEnabled] = useState(false);
+  const [ocrEnabled, setOcrEnabled] = useOcrState();
   const [isUploading, setIsUploading] = useState(false);
   const { user, isAuthenticated, isLoading } = useAuth();
   const { toast } = useToast();

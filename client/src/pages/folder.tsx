@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { UploadModal } from "@/components/upload-modal";
 import { ProcessingModal } from "@/components/processing-modal";
 import { useAuth } from "@/hooks/useAuth";
+import { useOcrState } from "@/hooks/useOcrState";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -45,7 +46,7 @@ export default function FolderPage({ id: propId, onUploadProgress }: FolderPageP
   const [processingFile, setProcessingFile] = useState<string>("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<{ type: 'document' | 'folder', id: number, name: string } | null>(null);
-  const [ocrEnabled, setOcrEnabled] = useState(false);
+  const [ocrEnabled, setOcrEnabled] = useOcrState();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { isAuthenticated, isLoading } = useAuth();
