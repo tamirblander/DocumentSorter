@@ -138,3 +138,4 @@ The application follows a clean separation of concerns with shared TypeScript ty
 - **Bilingual AI Processing**: Enhanced OpenAI categorization to handle Hebrew documents with bilingual prompts
 - **UI Updates**: Added `.doc-name` CSS class with `unicode-bidi: plaintext` for proper Hebrew text rendering
 - **OCR Toggle**: Added OCR mode switch in both main header and folder page for easy access
+- **Fixed Hebrew PDF Viewing/Downloading**: Implemented RFC 5987 encoding for Content-Disposition headers to properly handle Hebrew filenames in HTTP responses

@@ -10,6 +10,29 @@ import { extractTextFromPDF } from "./services/pdfParser";
 import { categorizeDocument } from "./services/openai";
 import { OCRService } from "./services/ocr";
 
+// Helper function to create safe Content-Disposition header for non-ASCII filenames
+function getSafeContentDisposition(filename: string, type: 'inline' | 'attachment' = 'inline'): string {
+  // Check if filename contains non-ASCII characters
+  const hasNonAscii = /[^\x00-\x7F]/.test(filename);
+  
+  if (!hasNonAscii) {
+    // Simple ASCII filename
+    return `${type}; filename="${filename}"`;
+  }
+  
+  // For non-ASCII filenames, provide both ASCII fallback and UTF-8 encoded version
+  // Create ASCII fallback by replacing non-ASCII chars with underscores
+  const asciiFilename = filename.replace(/[^\x00-\x7F]/g, '_');
+  
+  // Encode the UTF-8 filename for RFC 5987
+  const utf8Filename = encodeURIComponent(filename)
+    .replace(/['()]/g, escape)
+    .replace(/\*/g, '%2A');
+  
+  // Return with both fallback and UTF-8 encoded version
+  return `${type}; filename="${asciiFilename}"; filename*=UTF-8''${utf8Filename}`;
+}
+
 // Setup multer for file uploads
 const uploadDir = path.join(process.cwd(), "uploads");
 if (!fs.existsSync(uploadDir)) {
@@ -368,7 +391,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       res.setHeader('Content-Type', document.mimeType);
-      res.setHeader('Content-Disposition', `inline; filename="${document.originalName}"`);
+      res.setHeader('Content-Disposition', getSafeContentDisposition(document.originalName, 'inline'));
       res.sendFile(filePath);
     } catch (error) {
       console.error("View failed:", error);
@@ -396,7 +419,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "File not found on disk" });
       }
 
-      res.setHeader('Content-Disposition', `attachment; filename="${document.originalName}"`);
+      res.setHeader('Content-Disposition', getSafeContentDisposition(document.originalName, 'attachment'));
       res.setHeader('Content-Type', document.mimeType);
       res.sendFile(filePath);
     } catch (error) {
