@@ -101,16 +101,37 @@ export function SortingCategoriesModal({ isOpen, onClose }: SortingCategoriesMod
   const deleteCategoryMutation = useMutation({
     mutationFn: async (id: number) => {
       const response = await apiRequest('DELETE', `/api/categories/${id}`);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to delete category');
+      }
       return response.json();
+    },
+    onMutate: async (categoryId: number) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ["/api/categories"] });
+      
+      // Snapshot the previous value
+      const previousCategories = queryClient.getQueryData(["/api/categories"]);
+      
+      // Optimistically update to remove the category
+      queryClient.setQueryData(["/api/categories"], (old: any) => {
+        return old?.filter((category: any) => category.id !== categoryId) || [];
+      });
+      
+      // Return a context with the previous value
+      return { previousCategories };
     },
     onSuccess: () => {
       toast({
         title: "Category deleted",
         description: "Category has been removed successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/categories"] });
     },
-    onError: (error) => {
+    onError: (error, categoryId, context) => {
+      // If the mutation fails, use the context returned from onMutate to roll back
+      queryClient.setQueryData(["/api/categories"], context?.previousCategories);
+      
       if (isUnauthorizedError(error as Error)) {
         toast({
           title: "Unauthorized",
@@ -124,10 +145,14 @@ export function SortingCategoriesModal({ isOpen, onClose }: SortingCategoriesMod
       }
       toast({
         title: "Error",
-        description: "Failed to delete category.",
+        description: error.message || "Failed to delete category.",
         variant: "destructive",
       });
     },
+    onSettled: () => {
+      // Always refetch after error or success to ensure consistency
+      queryClient.invalidateQueries({ queryKey: ["/api/categories"] });
+    }
   });
 
   const startEditing = (category: Category) => {

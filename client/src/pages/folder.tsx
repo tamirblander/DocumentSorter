@@ -95,21 +95,43 @@ export default function FolderPage({ id: propId, onUploadProgress }: FolderPageP
       const response = await apiRequest('DELETE', `/api/documents/${documentId}`);
       return response.json();
     },
+    onMutate: async (documentId: number) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ["/api/folders", folderId, "documents"] });
+      
+      // Snapshot the previous value
+      const previousDocuments = queryClient.getQueryData(["/api/folders", folderId, "documents"]);
+      
+      // Optimistically update to remove the document
+      queryClient.setQueryData(["/api/folders", folderId, "documents"], (old: any) => {
+        return old?.filter((doc: any) => doc.id !== documentId) || [];
+      });
+      
+      // Return a context with the previous value
+      return { previousDocuments };
+    },
     onSuccess: () => {
       toast({
         title: "Document deleted",
         description: "The document has been successfully deleted.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/folders", folderId, "documents"] });
+      // Refresh all related queries to ensure consistency
       queryClient.invalidateQueries({ queryKey: ["/api/folders"] });
       queryClient.invalidateQueries({ queryKey: ["/api/recent-activity"] });
     },
-    onError: (error) => {
+    onError: (error, documentId, context) => {
+      // If the mutation fails, use the context returned from onMutate to roll back
+      queryClient.setQueryData(["/api/folders", folderId, "documents"], context?.previousDocuments);
+      
       toast({
         title: "Delete failed",
         description: error.message,
         variant: "destructive",
       });
+    },
+    onSettled: () => {
+      // Always refetch after error or success to ensure consistency
+      queryClient.invalidateQueries({ queryKey: ["/api/folders", folderId, "documents"] });
     }
   });
 
@@ -118,19 +140,43 @@ export default function FolderPage({ id: propId, onUploadProgress }: FolderPageP
       const response = await apiRequest('DELETE', `/api/folders/${folderId}`);
       return response.json();
     },
+    onMutate: async (folderId: number) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ["/api/folders"] });
+      
+      // Snapshot the previous value
+      const previousFolders = queryClient.getQueryData(["/api/folders"]);
+      
+      // Optimistically update to remove the folder
+      queryClient.setQueryData(["/api/folders"], (old: any) => {
+        return old?.filter((folder: any) => folder.id !== folderId) || [];
+      });
+      
+      // Return a context with the previous value
+      return { previousFolders };
+    },
     onSuccess: () => {
       toast({
         title: "Folder deleted",
         description: "The folder and all its documents have been successfully deleted.",
       });
+      // Navigate back to home after successful deletion
       setLocation('/');
     },
-    onError: (error) => {
+    onError: (error, folderId, context) => {
+      // If the mutation fails, use the context returned from onMutate to roll back
+      queryClient.setQueryData(["/api/folders"], context?.previousFolders);
+      
       toast({
         title: "Delete failed",
         description: error.message,
         variant: "destructive",
       });
+    },
+    onSettled: () => {
+      // Always refetch after error or success to ensure consistency
+      queryClient.invalidateQueries({ queryKey: ["/api/folders"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/recent-activity"] });
     }
   });
 
