@@ -80,13 +80,14 @@ export default function Home({ onUploadProgress }: HomeProps) {
   const handleUploadStart = (filename: string) => {
     setIsUploadModalOpen(false);
     setIsUploading(true);
-    setIsProcessing(true);
-    setProcessingFile(filename);
+    // Don't show the processing modal anymore
+    // setIsProcessing(true);
+    // setProcessingFile(filename);
   };
 
   const handleUploadComplete = () => {
     setIsUploading(false);
-    setIsProcessing(false);
+    // setIsProcessing(false);
     setProcessingFile("");
   };
 
@@ -247,11 +248,12 @@ export default function Home({ onUploadProgress }: HomeProps) {
         onUploadProgress={onUploadProgress}
       />
 
-      <ProcessingModal
+      {/* Processing modal disabled - using floating progress indicator instead */}
+      {/* <ProcessingModal
         isOpen={isProcessing}
         filename={processingFile}
         onComplete={handleUploadComplete}
-      />
+      /> */}
 
       <SortingCategoriesModal
         isOpen={isCategoriesModalOpen}

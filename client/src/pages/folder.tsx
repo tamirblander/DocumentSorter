@@ -136,14 +136,15 @@ export default function FolderPage({ id: propId, onUploadProgress }: FolderPageP
 
   const handleUploadSuccess = () => {
     setIsUploadModalOpen(false);
-    setIsProcessing(false);
-    setProcessingFile("");
+    // setIsProcessing(false);
+    // setProcessingFile("");
   };
 
   const handleUploadStart = (filename: string) => {
     setIsUploadModalOpen(false);
-    setIsProcessing(true);
-    setProcessingFile(filename);
+    // Don't show the processing modal anymore
+    // setIsProcessing(true);
+    // setProcessingFile(filename);
   };
 
   const handleViewDocument = (documentId: number) => {
@@ -398,11 +399,12 @@ export default function FolderPage({ id: propId, onUploadProgress }: FolderPageP
         onUploadProgress={onUploadProgress}
       />
 
-      <ProcessingModal
+      {/* Processing modal disabled - using floating progress indicator instead */}
+      {/* <ProcessingModal
         isOpen={isProcessing}
         filename={processingFile}
         onComplete={handleUploadSuccess}
-      />
+      /> */}
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
