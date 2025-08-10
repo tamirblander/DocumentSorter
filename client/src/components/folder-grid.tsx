@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Folder as FolderIcon, FileText, Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Folder as FolderIcon, FileText, Clock, FolderDown } from "lucide-react";
 import type { Folder } from "@shared/schema";
 import type { ViewMode } from "@/hooks/useViewMode";
 
@@ -9,6 +10,12 @@ interface FolderGridProps {
   isLoading: boolean;
   viewMode?: ViewMode;
 }
+
+const handleDownloadFolder = (folderId: number, event: React.MouseEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+  window.location.href = `/api/folders/${folderId}/download`;
+};
 
 export function FolderGrid({ folders, isLoading, viewMode = 'grid' }: FolderGridProps) {
   const formatLastModified = (date: Date | string) => {
@@ -112,6 +119,18 @@ export function FolderGrid({ folders, isLoading, viewMode = 'grid' }: FolderGrid
                 
                 <div className="text-right text-xs text-gray-500 flex-shrink-0 min-w-[130px]">
                   {formatDate(folder.updatedAt)}
+                </div>
+                
+                <div className="flex items-center space-x-2 flex-shrink-0 ml-2">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={(e) => handleDownloadFolder(folder.id, e)}
+                    title="Download folder as ZIP"
+                  >
+                    <FolderDown className="w-4 h-4 text-gray-600" />
+                  </Button>
                 </div>
               </div>
             </Link>

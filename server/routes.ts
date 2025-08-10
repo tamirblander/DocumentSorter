@@ -9,6 +9,7 @@ import fs from "fs";
 import { extractTextFromPDF } from "./services/pdfParser";
 import { categorizeDocument } from "./services/openai";
 import { OCRService } from "./services/ocr";
+import archiver from "archiver";
 
 // Helper function to create safe Content-Disposition header for non-ASCII filenames
 function getSafeContentDisposition(filename: string, type: 'inline' | 'attachment' = 'inline'): string {
@@ -467,6 +468,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Delete document failed:", error);
       res.status(500).json({ message: "Delete failed" });
+    }
+  });
+
+  // Download folder as zip - protected route
+  app.get("/api/folders/:id/download", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid folder ID" });
+      }
+
+      const folder = await storage.getFolderById(id, userId);
+      if (!folder) {
+        return res.status(404).json({ message: "Folder not found" });
+      }
+
+      const documents = await storage.getDocumentsByFolderId(id, userId);
+      if (documents.length === 0) {
+        return res.status(400).json({ message: "Folder contains no documents" });
+      }
+
+      // Create zip filename with proper encoding
+      const zipFilename = `${folder.name}.zip`;
+      
+      // Set headers for zip download
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', getSafeContentDisposition(zipFilename, 'attachment'));
+
+      // Create archiver instance
+      const archive = archiver('zip', {
+        zlib: { level: 9 } // Best compression
+      });
+
+      // Handle archiver errors
+      archive.on('error', (err) => {
+        console.error('Archive error:', err);
+        if (!res.headersSent) {
+          res.status(500).json({ message: "Failed to create zip file" });
+        }
+      });
+
+      // Pipe archive to response
+      archive.pipe(res);
+
+      // Add files to archive
+      for (const document of documents) {
+        const filePath = path.join(uploadDir, document.filename);
+        if (fs.existsSync(filePath)) {
+          // Use original document name for the file in the zip
+          archive.file(filePath, { name: document.originalName });
+        } else {
+          console.warn(`File not found on disk: ${filePath}`);
+        }
+      }
+
+      // Finalize the archive
+      await archive.finalize();
+    } catch (error) {
+      console.error("Download folder failed:", error);
+      if (!res.headersSent) {
+        res.status(500).json({ message: "Download failed" });
+      }
     }
   });
 

@@ -27,7 +27,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, FileText, MoreVertical, SortAsc, Filter, Eye, Download, Trash2, FileSearch } from "lucide-react";
+import { ArrowLeft, Plus, FileText, MoreVertical, SortAsc, Filter, Eye, Download, Trash2, FileSearch, FolderDown } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { Folder, Document } from "@shared/schema";
 
@@ -202,6 +202,10 @@ export default function FolderPage({ id: propId, onUploadProgress }: FolderPageP
     window.location.href = `/api/documents/${documentId}/download`;
   };
 
+  const handleDownloadFolder = () => {
+    window.location.href = `/api/folders/${folderId}/download`;
+  };
+
   const handleDeleteClick = (type: 'document' | 'folder', id: number, name: string) => {
     setItemToDelete({ type, id, name });
     setDeleteDialogOpen(true);
@@ -311,6 +315,17 @@ export default function FolderPage({ id: propId, onUploadProgress }: FolderPageP
                   OCR Mode
                 </Label>
               </div>
+              
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={handleDownloadFolder}
+                className="text-gray-700"
+                title="Download entire folder as ZIP"
+              >
+                <FolderDown className="w-4 h-4 mr-2" />
+                Download Folder
+              </Button>
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
