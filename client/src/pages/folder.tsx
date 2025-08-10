@@ -303,19 +303,6 @@ export default function FolderPage({ id: propId, onUploadProgress }: FolderPageP
               </div>
             </div>
             <div className="flex items-center space-x-3">
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="ocr-mode"
-                  checked={ocrEnabled}
-                  onCheckedChange={setOcrEnabled}
-                  className="data-[state=checked]:bg-blue-600"
-                />
-                <Label htmlFor="ocr-mode" className="text-sm text-gray-700 flex items-center gap-1 cursor-pointer">
-                  <FileSearch className="w-4 h-4" />
-                  OCR Mode
-                </Label>
-              </div>
-              
               <Button 
                 variant="outline" 
                 size="sm"
@@ -343,14 +330,6 @@ export default function FolderPage({ id: propId, onUploadProgress }: FolderPageP
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              
-              <Button 
-                onClick={() => setIsUploadModalOpen(true)}
-                className="bg-blue-600 hover:bg-blue-700"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Add Documents
-              </Button>
             </div>
           </div>
         </div>
