@@ -153,6 +153,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Search documents and folders (protected route)
+  app.get("/api/search", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const query = req.query.q as string;
+      
+      if (!query || query.trim().length === 0) {
+        return res.json({ folders: [], documents: [] });
+      }
+
+      const searchResults = await storage.searchDocumentsAndFolders(query, userId);
+      
+      // Enhance document results with folder information
+      const allFolders = await storage.getAllFolders(userId);
+      const enhancedDocuments = searchResults.documents.map(doc => {
+        const folder = allFolders.find(f => f.id === doc.folderId);
+        return {
+          ...doc,
+          folderName: folder?.name || "Unknown",
+          folderColor: folder?.color || "#6c757d",
+        };
+      });
+
+      res.json({
+        folders: searchResults.folders,
+        documents: enhancedDocuments,
+      });
+    } catch (error) {
+      console.error("Search failed:", error);
+      res.status(500).json({ message: "Search failed" });
+    }
+  });
+
   // Category routes
   app.get('/api/categories', isAuthenticated, async (req: any, res) => {
     try {

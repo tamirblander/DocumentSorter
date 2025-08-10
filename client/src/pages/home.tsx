@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { FolderGrid } from "@/components/folder-grid";
 import { RecentActivity } from "@/components/recent-activity";
+import { SearchResults } from "@/components/search-results";
 import { UploadModal } from "@/components/upload-modal";
 import { ProcessingModal } from "@/components/processing-modal";
 import { SortingCategoriesModal } from "@/components/sorting-categories-modal";
@@ -15,7 +16,7 @@ import { useOcrState } from "@/hooks/useOcrState";
 import { useViewMode } from "@/hooks/useViewMode";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { Search, Bell, Grid3X3, List, Plus, Home as HomeIcon, LogOut, User, Settings, Scan } from "lucide-react";
+import { Search, Bell, Grid3X3, List, Plus, Home as HomeIcon, LogOut, User, Settings, Scan, X } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,7 +24,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { Folder } from "@shared/schema";
+import type { Folder, Document } from "@shared/schema";
 
 interface HomeProps {
   onUploadProgress?: (uploads: import("@/components/upload-progress-indicator").UploadProgress[]) => void;
@@ -37,8 +38,19 @@ export default function Home({ onUploadProgress }: HomeProps) {
   const [ocrEnabled, setOcrEnabled] = useOcrState();
   const [viewMode, setViewMode] = useViewMode();
   const [isUploading, setIsUploading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
   const { user, isAuthenticated, isLoading } = useAuth();
   const { toast } = useToast();
+
+  // Debounce search query
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -57,7 +69,21 @@ export default function Home({ onUploadProgress }: HomeProps) {
 
   const { data: folders, isLoading: foldersLoading, error: foldersError } = useQuery<(Folder & { documentCount: number })[]>({
     queryKey: ["/api/folders"],
-    enabled: isAuthenticated, // Only run if authenticated
+    enabled: isAuthenticated && !debouncedSearchQuery, // Only run if authenticated and not searching
+  });
+
+  // Search query
+  const { data: searchResults, isLoading: searchLoading } = useQuery<{
+    folders: (Folder & { documentCount?: number })[];
+    documents: (Document & { folderName: string; folderColor: string })[];
+  }>({
+    queryKey: ["/api/search", debouncedSearchQuery],
+    queryFn: async () => {
+      const response = await fetch(`/api/search?q=${encodeURIComponent(debouncedSearchQuery)}`);
+      if (!response.ok) throw new Error("Search failed");
+      return response.json();
+    },
+    enabled: isAuthenticated && debouncedSearchQuery.length > 0,
   });
 
   // Handle unauthorized folder errors
@@ -119,8 +145,20 @@ export default function Home({ onUploadProgress }: HomeProps) {
                 <Input
                   type="text"
                   placeholder="Search documents and folders"
-                  className="pl-10 bg-gray-50 border-gray-300"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 pr-10 bg-gray-50 border-gray-300"
                 />
+                {searchQuery && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6"
+                    onClick={() => setSearchQuery("")}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                )}
               </div>
             </div>
 
@@ -177,17 +215,32 @@ export default function Home({ onUploadProgress }: HomeProps) {
         <nav className="mb-6">
           <div className="flex items-center space-x-2 text-sm">
             <HomeIcon className="w-5 h-5 text-gray-600" />
-            <span className="text-gray-700 font-medium">My Documents</span>
+            <span className="text-gray-700 font-medium">
+              {debouncedSearchQuery ? `Search Results for "${debouncedSearchQuery}"` : "My Documents"}
+            </span>
           </div>
         </nav>
 
         {/* Action Bar */}
         <div className="flex justify-between items-center mb-8">
           <div className="flex items-center space-x-4">
-            <h2 className="text-2xl font-semibold text-gray-900">All Folders</h2>
-            <span className="text-gray-600 text-sm">
-              {folders ? `${folders.length} folders` : "Loading..."}
-            </span>
+            {debouncedSearchQuery ? (
+              <>
+                <h2 className="text-2xl font-semibold text-gray-900">Search Results</h2>
+                <span className="text-gray-600 text-sm">
+                  {searchResults ? 
+                    `${searchResults.folders.length} folders, ${searchResults.documents.length} documents` : 
+                    "Searching..."}
+                </span>
+              </>
+            ) : (
+              <>
+                <h2 className="text-2xl font-semibold text-gray-900">All Folders</h2>
+                <span className="text-gray-600 text-sm">
+                  {folders ? `${folders.length} folders` : "Loading..."}
+                </span>
+              </>
+            )}
           </div>
           
           <div className="flex items-center space-x-3">
@@ -246,11 +299,23 @@ export default function Home({ onUploadProgress }: HomeProps) {
           </div>
         </div>
 
-        {/* Folder Grid */}
-        <FolderGrid folders={folders} isLoading={foldersLoading} viewMode={viewMode} />
+        {/* Search Results or Folder Grid */}
+        {debouncedSearchQuery ? (
+          <SearchResults
+            folders={searchResults?.folders || []}
+            documents={searchResults?.documents || []}
+            isLoading={searchLoading}
+            searchQuery={debouncedSearchQuery}
+          />
+        ) : (
+          <>
+            {/* Folder Grid */}
+            <FolderGrid folders={folders} isLoading={foldersLoading} viewMode={viewMode} />
 
-        {/* Recent Activity */}
-        <RecentActivity />
+            {/* Recent Activity */}
+            <RecentActivity />
+          </>
+        )}
       </main>
 
       {/* Modals */}

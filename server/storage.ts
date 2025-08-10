@@ -13,7 +13,7 @@ import {
   type UpsertUser 
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, or, ilike } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
@@ -43,6 +43,12 @@ export interface IStorage {
   deleteCategory(id: number, userId: string): Promise<boolean>;
   initializeDefaultCategories(userId: string): Promise<void>;
   markCategoriesAsInitialized(userId: string): Promise<void>;
+
+  // Search operations
+  searchDocumentsAndFolders(query: string, userId: string): Promise<{
+    folders: Folder[];
+    documents: Document[];
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -272,6 +278,47 @@ export class DatabaseStorage implements IStorage {
       });
     }
     return folder;
+  }
+
+  // Search operations
+  async searchDocumentsAndFolders(query: string, userId: string): Promise<{
+    folders: Folder[];
+    documents: Document[];
+  }> {
+    const searchPattern = `%${query.toLowerCase()}%`;
+    
+    // Search folders by name
+    const matchingFolders = await db
+      .select()
+      .from(folders)
+      .where(
+        and(
+          eq(folders.userId, userId),
+          ilike(folders.name, searchPattern)
+        )
+      )
+      .orderBy(desc(folders.updatedAt));
+    
+    // Search documents by filename, originalName, and category
+    const matchingDocuments = await db
+      .select()
+      .from(documents)
+      .where(
+        and(
+          eq(documents.userId, userId),
+          or(
+            ilike(documents.filename, searchPattern),
+            ilike(documents.originalName, searchPattern),
+            documents.category ? ilike(documents.category, searchPattern) : undefined
+          )
+        )
+      )
+      .orderBy(desc(documents.createdAt));
+    
+    return {
+      folders: matchingFolders,
+      documents: matchingDocuments,
+    };
   }
 }
 
