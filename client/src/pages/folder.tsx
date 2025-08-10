@@ -322,6 +322,13 @@ export default function FolderPage({ id: propId, onUploadProgress }: FolderPageP
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem 
+                    onClick={() => setIsUploadModalOpen(true)}
+                    className="text-gray-700 hover:text-gray-800"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Documents
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
                     onClick={() => handleDeleteClick('folder', folder.id, folder.name)}
                     className="text-red-600 hover:text-red-700"
                   >
@@ -438,6 +445,7 @@ export default function FolderPage({ id: propId, onUploadProgress }: FolderPageP
         onUploadSuccess={handleUploadSuccess}
         ocrEnabled={ocrEnabled}
         onUploadProgress={onUploadProgress}
+        folderId={folder.id}
       />
 
       {/* Processing modal disabled - using floating progress indicator instead */}

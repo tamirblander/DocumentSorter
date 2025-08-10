@@ -17,9 +17,10 @@ interface UploadModalProps {
   onUploadSuccess: () => void;
   ocrEnabled: boolean;
   onUploadProgress?: (uploads: import("@/components/upload-progress-indicator").UploadProgress[]) => void;
+  folderId?: number; // Optional folder ID for direct upload
 }
 
-export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess, ocrEnabled, onUploadProgress }: UploadModalProps) {
+export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess, ocrEnabled, onUploadProgress, folderId }: UploadModalProps) {
   const [dragActive, setDragActive] = useState(false);
   const [uploadingFiles, setUploadingFiles] = useState<Array<{ name: string; progress: number; status: string }>>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -32,9 +33,16 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess, o
       Array.from(files).forEach(file => {
         formData.append('files', file);
       });
-      formData.append('ocrEnabled', ocrEnabled.toString());
+      
+      // Choose endpoint based on whether we're uploading to a specific folder
+      let endpoint = '/api/documents/upload';
+      if (folderId) {
+        endpoint = `/api/folders/${folderId}/upload`;
+      } else {
+        formData.append('ocrEnabled', ocrEnabled.toString());
+      }
 
-      const response = await apiRequest('POST', '/api/documents/upload', formData);
+      const response = await apiRequest('POST', endpoint, formData);
       return response.json();
     },
     onSuccess: (data) => {
@@ -52,15 +60,20 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess, o
           variant: "destructive",
         });
       } else {
+        const action = folderId ? "uploaded directly to folder" : "uploaded and categorized";
         toast({
           title: "Upload successful",
-          description: `${data.results.length} documents uploaded and categorized successfully.`,
+          description: `${data.results.length} documents ${action} successfully.`,
         });
       }
 
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["/api/folders"] });
       queryClient.invalidateQueries({ queryKey: ["/api/recent-activity"] });
+      if (folderId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/folders", folderId] });
+        queryClient.invalidateQueries({ queryKey: [`/api/folders/${folderId}/documents`] });
+      }
       
       setUploadingFiles([]);
       onUploadSuccess();
@@ -155,9 +168,9 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess, o
           ...file,
           progress: Math.min(file.progress + Math.random() * 20, 90),
           status: file.progress < 20 ? "Uploading..." : 
-                  file.progress < 40 ? (ocrEnabled ? "Processing with OCR..." : "Extracting text...") : 
-                  file.progress < 70 ? "Analyzing with AI..." : 
-                  "Organizing document..."
+                  file.progress < 40 ? (folderId ? "Extracting text..." : (ocrEnabled ? "Processing with OCR..." : "Extracting text...")) : 
+                  file.progress < 70 ? (folderId ? "Storing document..." : "Analyzing with AI...") : 
+                  (folderId ? "Finalizing..." : "Organizing document...")
         }));
         
         // Report progress to parent
@@ -221,7 +234,9 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess, o
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Upload Documents</DialogTitle>
+          <DialogTitle>
+            {folderId ? "Add Documents to Folder" : "Upload Documents"}
+          </DialogTitle>
         </DialogHeader>
 
         {uploadingFiles.length > 0 ? (
@@ -262,11 +277,16 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess, o
               <div>
                 <p className="text-lg font-medium text-gray-900 mb-1">Drop your PDFs here</p>
                 <p className="text-sm text-gray-600">or click to browse files</p>
+                {folderId && (
+                  <p className="text-xs text-gray-500 mt-2">
+                    Files will be added directly to this folder without AI processing
+                  </p>
+                )}
               </div>
               <p className="text-xs text-gray-500">Supports: PDF files up to 10MB</p>
               
-              {/* OCR Status Display */}
-              {ocrEnabled && (
+              {/* OCR Status Display - only show for regular uploads */}
+              {ocrEnabled && !folderId && (
                 <div className="flex items-center space-x-2 pt-4 border-t border-gray-200">
                   <Scan className="w-4 h-4 text-green-600" />
                   <p className="text-sm text-green-700 font-medium">

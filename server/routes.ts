@@ -228,6 +228,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Upload documents directly to a specific folder (protected route)
+  app.post("/api/folders/:folderId/upload", isAuthenticated, upload.array('files'), async (req: any, res) => {
+    try {
+      const files = req.files as Express.Multer.File[];
+      const folderId = parseInt(req.params.folderId);
+      const userId = req.user.claims.sub;
+      
+      if (!files || files.length === 0) {
+        return res.status(400).json({ message: "No files uploaded" });
+      }
+
+      if (isNaN(folderId)) {
+        return res.status(400).json({ message: "Invalid folder ID" });
+      }
+
+      // Verify folder exists and belongs to user
+      const folder = await storage.getFolderById(folderId, userId);
+      if (!folder) {
+        return res.status(404).json({ message: "Folder not found" });
+      }
+
+      const results = [];
+
+      for (const file of files) {
+        try {
+          // Extract basic text for storage (no AI processing)
+          const buffer = fs.readFileSync(file.path);
+          let extractedText = '';
+          
+          try {
+            extractedText = await extractTextFromPDF(buffer);
+          } catch (error) {
+            console.log(`Text extraction failed for ${file.originalname}, storing without text`);
+            extractedText = '[Text extraction failed - scanned document]';
+          }
+
+          // Use original filename as document name (remove .pdf extension)
+          const documentName = file.originalname.replace('.pdf', '');
+
+          // Create document directly in the specified folder
+          const document = await storage.createDocument({
+            filename: file.filename,
+            originalName: file.originalname,
+            mimeType: file.mimetype,
+            size: file.size,
+            extractedText,
+            category: folder.name, // Use folder name as category
+            folderId: folder.id,
+            userId
+          });
+
+          results.push({
+            document,
+            folder: {
+              id: folder.id,
+              name: folder.name,
+              color: folder.color
+            }
+          });
+
+          console.log(`Document ${file.originalname} uploaded directly to folder ${folder.name}`);
+        } catch (error) {
+          console.error(`Failed to process file ${file.originalname}:`, error);
+          // Delete the uploaded file if processing failed
+          if (fs.existsSync(file.path)) {
+            fs.unlinkSync(file.path);
+          }
+          results.push({
+            error: `Failed to process ${file.originalname}: ${error}`,
+            filename: file.originalname
+          });
+        }
+      }
+
+      res.json({ results });
+    } catch (error) {
+      console.error("Direct upload failed:", error);
+      res.status(500).json({ message: "Upload failed" });
+    }
+  });
+
   // Upload and categorize documents (protected route)
   app.post("/api/documents/upload", isAuthenticated, upload.array('files'), async (req: any, res) => {
     try {
