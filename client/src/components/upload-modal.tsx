@@ -16,9 +16,10 @@ interface UploadModalProps {
   onUploadStart: (filename: string) => void;
   onUploadSuccess: () => void;
   ocrEnabled: boolean;
+  onUploadProgress?: (uploads: import("@/components/upload-progress-indicator").UploadProgress[]) => void;
 }
 
-export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess, ocrEnabled }: UploadModalProps) {
+export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess, ocrEnabled, onUploadProgress }: UploadModalProps) {
   const [dragActive, setDragActive] = useState(false);
   const [uploadingFiles, setUploadingFiles] = useState<Array<{ name: string; progress: number; status: string }>>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -132,6 +133,16 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess, o
     }));
     setUploadingFiles(fileProgresses);
 
+    // Report progress to parent
+    if (onUploadProgress) {
+      const progressData = files.map(file => ({
+        filename: file.name,
+        progress: 0,
+        status: 'uploading' as const
+      }));
+      onUploadProgress(progressData);
+    }
+
     // Start upload for first file to show processing
     if (files.length > 0) {
       onUploadStart(files[0].name);
@@ -139,16 +150,28 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess, o
 
     // Simulate progress updates
     const progressInterval = setInterval(() => {
-      setUploadingFiles(prev => 
-        prev.map(file => ({
+      setUploadingFiles(prev => {
+        const updated = prev.map(file => ({
           ...file,
           progress: Math.min(file.progress + Math.random() * 20, 90),
           status: file.progress < 20 ? "Uploading..." : 
                   file.progress < 40 ? (ocrEnabled ? "Processing with OCR..." : "Extracting text...") : 
                   file.progress < 70 ? "Analyzing with AI..." : 
                   "Organizing document..."
-        }))
-      );
+        }));
+        
+        // Report progress to parent
+        if (onUploadProgress) {
+          const progressData = updated.map(file => ({
+            filename: file.name,
+            progress: file.progress,
+            status: file.progress < 90 ? 'processing' as const : 'complete' as const
+          }));
+          onUploadProgress(progressData);
+        }
+        
+        return updated;
+      });
     }, 500);
 
     // Create FileList-like object for mutation
@@ -166,9 +189,22 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess, o
     uploadMutation.mutate(fileList, {
       onSettled: () => {
         clearInterval(progressInterval);
+        // Mark all as complete
+        if (onUploadProgress) {
+          const progressData = files.map(file => ({
+            filename: file.name,
+            progress: 100,
+            status: 'complete' as const
+          }));
+          onUploadProgress(progressData);
+          // Clear progress after a delay
+          setTimeout(() => {
+            onUploadProgress([]);
+          }, 3000);
+        }
       }
     });
-  }, [uploadMutation, onUploadStart, ocrEnabled]);
+  }, [uploadMutation, onUploadStart, ocrEnabled, onUploadProgress]);
 
   const handleBrowseClick = () => {
     fileInputRef.current?.click();

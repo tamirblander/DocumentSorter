@@ -23,7 +23,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { Folder } from "@shared/schema";
 
-export default function Home() {
+interface HomeProps {
+  onUploadProgress?: (uploads: import("@/components/upload-progress-indicator").UploadProgress[]) => void;
+}
+
+export default function Home({ onUploadProgress }: HomeProps) {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingFile, setProcessingFile] = useState<string>("");
@@ -240,6 +244,7 @@ export default function Home() {
         onUploadStart={handleUploadStart}
         onUploadSuccess={handleUploadComplete}
         ocrEnabled={ocrEnabled}
+        onUploadProgress={onUploadProgress}
       />
 
       <ProcessingModal

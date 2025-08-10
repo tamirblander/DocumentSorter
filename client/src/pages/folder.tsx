@@ -30,8 +30,14 @@ import { ArrowLeft, Plus, FileText, MoreVertical, SortAsc, Filter, Eye, Download
 import { apiRequest } from "@/lib/queryClient";
 import type { Folder, Document } from "@shared/schema";
 
-export default function FolderPage() {
-  const { id } = useParams<{ id: string }>();
+interface FolderPageProps {
+  id?: string;
+  onUploadProgress?: (uploads: import("@/components/upload-progress-indicator").UploadProgress[]) => void;
+}
+
+export default function FolderPage({ id: propId, onUploadProgress }: FolderPageProps) {
+  const { id: paramsId } = useParams<{ id: string }>();
+  const id = propId || paramsId;
   const folderId = parseInt(id || "0");
   const [, setLocation] = useLocation();
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -389,6 +395,7 @@ export default function FolderPage() {
         onUploadStart={handleUploadStart}
         onUploadSuccess={handleUploadSuccess}
         ocrEnabled={ocrEnabled}
+        onUploadProgress={onUploadProgress}
       />
 
       <ProcessingModal
