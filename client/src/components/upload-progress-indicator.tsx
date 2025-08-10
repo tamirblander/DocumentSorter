@@ -35,17 +35,14 @@ export function UploadProgressIndicator({ uploads, isVisible }: UploadProgressIn
   return (
     <div className={cn(
       "fixed top-20 right-4 z-40 w-80 bg-white rounded-lg shadow-lg border-2 transition-all duration-300 relative",
-      hasActiveUploads ? "border-transparent" : "border-gray-200",
+      hasActiveUploads ? "border-blue-400" : "border-gray-200",
       show ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"
     )}>
       {/* Animated moving border when processing */}
       {hasActiveUploads && (
-        <>
-          <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-400 via-cyan-400 to-purple-400 rounded-lg opacity-30 animate-moving-border pointer-events-none" />
-          <div className="absolute inset-0 bg-white rounded-lg" />
-        </>
+        <div className="absolute -inset-1 bg-gradient-to-r from-blue-400 via-cyan-400 to-purple-400 rounded-lg opacity-20 animate-moving-border pointer-events-none -z-10" />
       )}
-      <div className="p-3 border-b border-gray-100 relative z-10">
+      <div className="p-3 border-b border-gray-100">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-medium text-gray-900">Processing Documents</h3>
           <span className="text-xs text-gray-500">
@@ -54,7 +51,7 @@ export function UploadProgressIndicator({ uploads, isVisible }: UploadProgressIn
         </div>
       </div>
       
-      <div className="max-h-64 overflow-y-auto relative z-10">
+      <div className="max-h-64 overflow-y-auto">
         {uploads.map((upload, index) => (
           <div key={index} className="p-3 border-b border-gray-50 last:border-0">
             <div className="flex items-start space-x-2 mb-2">
@@ -93,7 +90,7 @@ export function UploadProgressIndicator({ uploads, isVisible }: UploadProgressIn
       </div>
       
       {uploads.every(u => u.status === 'complete' || u.status === 'error') && (
-        <div className="p-2 bg-gray-50 rounded-b-lg relative z-10">
+        <div className="p-2 bg-gray-50 rounded-b-lg">
           <p className="text-xs text-center text-gray-600">
             All documents processed
           </p>
