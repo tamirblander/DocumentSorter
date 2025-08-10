@@ -94,7 +94,7 @@ export function FolderGrid({ folders, isLoading, viewMode = 'grid' }: FolderGrid
                   />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-medium text-gray-900 doc-name truncate text-center pl-[0px] pr-[0px] ml-[0px] mr-[0px]" style={{ unicodeBidi: 'plaintext', direction: 'ltr' }}>{folder.name}</h3>
+                  <h3 className="font-medium text-gray-900 doc-name truncate pl-[0px] pr-[0px] ml-[0px] mr-[0px] text-center" style={{ unicodeBidi: 'plaintext', direction: 'ltr' }}>{folder.name}</h3>
                   <div className="flex items-center space-x-3 text-sm text-gray-600 mt-1">
                     <span className="flex items-center">
                       <FileText className="w-3 h-3 mr-1" />
