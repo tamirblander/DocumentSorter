@@ -373,10 +373,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const results = [];
       const userId = req.user.claims.sub;
       
-      // Get existing folders and categories to help with categorization
-      const existingFolders = await storage.getAllFolders(userId);
-      const folderInfo = existingFolders.map(f => ({ name: f.name, color: f.color }));
-      
+      // Get categories once at the beginning
       let categories = await storage.getAllCategories(userId);
       if (categories.length === 0) {
         const user = await storage.getUser(userId);
@@ -443,7 +440,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             };
             console.log(`Document ${file.originalname} placed in unrecognized folder due to processing failure`);
           } else {
-            // Categorize document using OpenAI with existing folder context and user categories
+            // Get fresh folder list for each file to include any folders created by previous files
+            const currentFolders = await storage.getAllFolders(userId);
+            const folderInfo = currentFolders.map(f => ({ name: f.name, color: f.color }));
+            
+            // Categorize document using OpenAI with current folder context and user categories
             const categoryInfo = categories.map(c => ({ name: c.name, color: c.color }));
             try {
               categoryResult = await categorizeDocument(extractedText, folderInfo, categoryInfo);
