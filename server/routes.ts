@@ -744,22 +744,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { documentIds } = req.body;
       const userId = req.user.claims.sub;
       
+      console.log('Bulk delete request:', { documentIds, userId });
+      
       if (!documentIds || !Array.isArray(documentIds) || documentIds.length === 0) {
         return res.status(400).json({ message: "No document IDs provided" });
       }
 
       const validDocuments = [];
+      const invalidIds = [];
       
       // Verify all documents belong to the user and collect them
       for (const id of documentIds) {
-        const document = await storage.getDocumentById(parseInt(id), userId);
+        const numericId = parseInt(id);
+        console.log(`Checking document ID: ${id} -> ${numericId}`);
+        
+        if (isNaN(numericId)) {
+          console.log(`Invalid document ID: ${id}`);
+          invalidIds.push(id);
+          continue;
+        }
+        
+        const document = await storage.getDocumentById(numericId, userId);
         if (document) {
           validDocuments.push(document);
+          console.log(`Found valid document: ${document.id} - ${document.originalName}`);
+        } else {
+          console.log(`Document not found or access denied: ${numericId}`);
+          invalidIds.push(id);
         }
+      }
+      
+      if (invalidIds.length > 0) {
+        console.log('Invalid or inaccessible document IDs:', invalidIds);
       }
 
       if (validDocuments.length === 0) {
-        return res.status(404).json({ message: "No valid documents found" });
+        return res.status(400).json({ 
+          message: invalidIds.length > 0 
+            ? `Invalid document IDs: ${invalidIds.join(', ')}`
+            : "No valid documents found" 
+        });
       }
 
       let deletedCount = 0;

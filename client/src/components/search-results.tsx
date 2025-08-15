@@ -107,6 +107,7 @@ export function SearchResults({ folders, documents, isLoading, searchQuery }: Se
   // Delete documents mutation with optimistic updates
   const deleteDocumentsMutation = useMutation({
     mutationFn: async (documentIds: number[]) => {
+      console.log('Frontend sending delete request for IDs:', documentIds);
       const response = await apiRequest('DELETE', '/api/documents/bulk-delete', {
         documentIds,
       });
