@@ -84,6 +84,8 @@ export function FolderGrid({ folders, isLoading, viewMode = 'grid' }: FolderGrid
       // Always refetch after error or success to ensure consistency
       queryClient.invalidateQueries({ queryKey: ["/api/folders"] });
       queryClient.invalidateQueries({ queryKey: ["/api/recent-activity"] });
+      // Invalidate search results to prevent deleted folders from appearing in search
+      queryClient.invalidateQueries({ queryKey: ["/api/search"] });
     }
   });
 

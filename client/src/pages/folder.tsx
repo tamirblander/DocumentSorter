@@ -119,6 +119,8 @@ export default function FolderPage({ id: propId, onUploadProgress }: FolderPageP
       // Refresh all related queries to ensure consistency
       queryClient.invalidateQueries({ queryKey: ["/api/folders"] });
       queryClient.invalidateQueries({ queryKey: ["/api/recent-activity"] });
+      // Invalidate search results to prevent deleted documents from appearing in search
+      queryClient.invalidateQueries({ queryKey: ["/api/search"] });
     },
     onError: (error, documentId, context) => {
       // If the mutation fails, use the context returned from onMutate to roll back
@@ -178,6 +180,8 @@ export default function FolderPage({ id: propId, onUploadProgress }: FolderPageP
       // Always refetch after error or success to ensure consistency
       queryClient.invalidateQueries({ queryKey: ["/api/folders"] });
       queryClient.invalidateQueries({ queryKey: ["/api/recent-activity"] });
+      // Invalidate search results to prevent deleted folders from appearing in search
+      queryClient.invalidateQueries({ queryKey: ["/api/search"] });
     }
   });
 
