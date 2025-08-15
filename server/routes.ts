@@ -669,6 +669,132 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Bulk download documents (protected route)
+  app.post("/api/documents/bulk-download", isAuthenticated, async (req: any, res) => {
+    try {
+      const { documentIds } = req.body;
+      const userId = req.user.claims.sub;
+      
+      if (!documentIds || !Array.isArray(documentIds) || documentIds.length === 0) {
+        return res.status(400).json({ message: "No document IDs provided" });
+      }
+
+      // Verify all documents belong to the user
+      const documents = [];
+      for (const id of documentIds) {
+        const document = await storage.getDocumentById(parseInt(id), userId);
+        if (document) {
+          documents.push(document);
+        }
+      }
+
+      if (documents.length === 0) {
+        return res.status(404).json({ message: "No valid documents found" });
+      }
+
+      // Create zip filename
+      const zipFilename = documents.length === 1 
+        ? `${documents[0].originalName.replace('.pdf', '')}.zip`
+        : `selected-documents-${Date.now()}.zip`;
+      
+      // Set headers for zip download
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', getSafeContentDisposition(zipFilename, 'attachment'));
+
+      // Create archiver instance
+      const archive = archiver('zip', {
+        zlib: { level: 9 } // Best compression
+      });
+
+      // Handle archiver errors
+      archive.on('error', (err) => {
+        console.error('Archive error:', err);
+        if (!res.headersSent) {
+          res.status(500).json({ message: "Failed to create zip file" });
+        }
+      });
+
+      // Pipe archive to response
+      archive.pipe(res);
+
+      // Add files to archive
+      for (const document of documents) {
+        const filePath = path.join(uploadDir, document.filename);
+        if (fs.existsSync(filePath)) {
+          // Use original document name for the file in the zip
+          archive.file(filePath, { name: document.originalName });
+        } else {
+          console.warn(`File not found on disk: ${filePath}`);
+        }
+      }
+
+      // Finalize the archive
+      await archive.finalize();
+    } catch (error) {
+      console.error("Bulk download failed:", error);
+      if (!res.headersSent) {
+        res.status(500).json({ message: "Bulk download failed" });
+      }
+    }
+  });
+
+  // Bulk delete documents (protected route)
+  app.delete("/api/documents/bulk-delete", isAuthenticated, async (req: any, res) => {
+    try {
+      const { documentIds } = req.body;
+      const userId = req.user.claims.sub;
+      
+      if (!documentIds || !Array.isArray(documentIds) || documentIds.length === 0) {
+        return res.status(400).json({ message: "No document IDs provided" });
+      }
+
+      const validDocuments = [];
+      
+      // Verify all documents belong to the user and collect them
+      for (const id of documentIds) {
+        const document = await storage.getDocumentById(parseInt(id), userId);
+        if (document) {
+          validDocuments.push(document);
+        }
+      }
+
+      if (validDocuments.length === 0) {
+        return res.status(404).json({ message: "No valid documents found" });
+      }
+
+      let deletedCount = 0;
+
+      // Delete each document (both file and database record)
+      for (const document of validDocuments) {
+        try {
+          // Delete physical file
+          const filePath = path.join(uploadDir, document.filename);
+          if (fs.existsSync(filePath)) {
+            fs.unlinkSync(filePath);
+          }
+
+          // Delete from database
+          const deleted = await storage.deleteDocument(document.id, userId);
+          if (deleted) {
+            deletedCount++;
+          }
+        } catch (error) {
+          console.error(`Failed to delete document ${document.id}:`, error);
+          // Continue with other documents even if one fails
+        }
+      }
+
+      res.json({ 
+        message: `Successfully deleted ${deletedCount} of ${validDocuments.length} documents`,
+        deletedCount,
+        totalRequested: validDocuments.length
+      });
+    } catch (error) {
+      console.error("Bulk delete failed:", error);
+      res.status(500).json({ message: "Bulk delete failed" });
+    }
+  });
+
   // Delete folder - protected route
   app.delete("/api/folders/:id", isAuthenticated, async (req: any, res) => {
     try {

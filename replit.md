@@ -151,3 +151,12 @@ The application follows a clean separation of concerns with shared TypeScript ty
 - **Direct Folder Upload**: Added "Add Documents" option in folder three-dot menu for uploading files directly to specific folders without AI/OCR processing
 - **Hebrew Filename Support**: Implemented proper UTF-8 encoding handling and filename decoding middleware to fix Hebrew character corruption in uploaded document names
 - **Dual Upload Modes**: System now supports both AI-powered categorization (main upload) and direct folder uploads (no processing)
+- **Right-Click Context Menu**: Added context menu functionality to both grid and list folder views with delete options and confirmation dialogs
+- **Bulk Document Selection**: Implemented comprehensive bulk selection system for search results:
+  - Checkboxes on all document cards for individual selection
+  - "Select All" button when no documents are selected
+  - Visual feedback with blue highlighting for selected documents
+  - Bulk action toolbar appears when documents are selected showing count and options
+  - Bulk download as ZIP file with proper Hebrew filename encoding support
+  - Bulk delete with confirmation dialog and optimistic UI updates
+  - Eye icon view buttons matching folder page design for consistency
