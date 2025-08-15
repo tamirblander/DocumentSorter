@@ -46,15 +46,40 @@ Respond with JSON in this exact format:
   "documentName": "Short intuitive name (in document's language)"
 }
 
+CRITICAL NAMING REQUIREMENTS:
+1. **PERSON'S NAME PRIORITY**: Always include the person's name when identifiable from the document
+2. **DOCUMENT TYPE**: Always include the document type (e.g., resume, invoice, contract, certificate, etc.)
+3. **FOLDER STRATEGY**: If multiple documents belong to the same person, create/use a person-specific folder
+
 DOCUMENT NAMING RULES:
+- Format: "[Person Name] [Document Type]" or "[Document Type] [Person Name]" 
 - Keep the name between 2-5 words maximum
-- Use the most identifying information from the document (e.g., person's name, course name, company name, date/year)
+- ALWAYS extract and include the person's name if mentioned in the document
+- ALWAYS include the document type (resume, invoice, contract, certificate, declaration, etc.)
 - Don't include file extensions
-- English examples: "John Smith Resume", "2024 Tax Return", "Insurance Policy ABC123"
-- Hebrew examples: "קורות חיים יוסי כהן", "דוח מס 2024", "חשבונית מרץ 2024", "סילבוס מתמטיקה"
+- English examples: "John Smith Resume", "Sarah Connor Contract", "Medical Certificate David Lee", "Tax Invoice ABC Corp"
+- Hebrew examples: "קורות חיים יוסי כהן", "חוזה דוד לוי", "תעודה רפואית רחל כהן", "חשבונית מס חברת אבג"
 - CRITICAL: Match the language of the document content
 
-Choose appropriate colors based on the document category. If using an existing folder, use that folder's color. If creating a new folder, use the color associated with the most appropriate category from the available categories above.
+FOLDER NAMING STRATEGY:
+- If you identify a person's name in the document, strongly consider creating a folder named after that person
+- Look for existing folders with person names - if a folder exists for this person, use it
+- Person folders should be named simply with the person's full name
+- English examples: "John Smith", "Sarah Connor", "David Lee"
+- Hebrew examples: "יוסי כהן", "דוד לוי", "רחל כהן"
+- Only use category-based folders (like "Resumes", "Contracts") if no person name is identifiable
+
+FOLDER COLOR SELECTION:
+- If using an existing folder, you MUST use that folder's exact color
+- If creating a NEW folder, choose from this diverse color palette:
+  Primary colors: #1a73e8 (blue), #ea4335 (red), #34a853 (green), #fbbc04 (yellow)
+  Secondary colors: #9c27b0 (purple), #ff9800 (orange), #00bcd4 (cyan), #795548 (brown)
+  Modern colors: #607d8b (blue-gray), #4caf50 (light green), #e91e63 (pink), #3f51b5 (indigo)
+  Professional colors: #424242 (dark gray), #8bc34a (lime), #ff5722 (deep orange), #009688 (teal)
+- IMPORTANT: Look at the existing folder colors above and AVOID using colors that are already taken
+- Choose a color that is visually distinct from all existing folder colors
+- Try to create a rainbow of different colors across all folders - no two folders should have the same or similar colors
+- If most colors are taken, prefer darker or lighter variations of the base colors
 
 Confidence should be between 0.1 and 1.0 based on how certain you are about the categorization.`
         },
@@ -69,7 +94,7 @@ Confidence should be between 0.1 and 1.0 based on how certain you are about the 
     });
 
     const result = JSON.parse(response.choices[0].message.content || "{}");
-    
+
     // Validate the response
     if (!result.category || !result.folderName || !result.confidence || !result.documentName) {
       throw new Error("Invalid response format from OpenAI");
