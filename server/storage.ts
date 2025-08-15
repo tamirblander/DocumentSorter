@@ -299,7 +299,7 @@ export class DatabaseStorage implements IStorage {
       )
       .orderBy(desc(folders.updatedAt));
     
-    // Search documents by filename, originalName, and category
+    // Search documents by filename, originalName, category, and extracted text content
     const matchingDocuments = await db
       .select()
       .from(documents)
@@ -309,7 +309,8 @@ export class DatabaseStorage implements IStorage {
           or(
             ilike(documents.filename, searchPattern),
             ilike(documents.originalName, searchPattern),
-            documents.category ? ilike(documents.category, searchPattern) : undefined
+            documents.category ? ilike(documents.category, searchPattern) : undefined,
+            documents.extractedText ? ilike(documents.extractedText, searchPattern) : undefined
           )
         )
       )
