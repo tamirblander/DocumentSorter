@@ -53,7 +53,6 @@ CRITICAL NAMING REQUIREMENTS:
 
 DOCUMENT NAMING RULES:
 - Format: "[Person Name] [Document Type]" or "[Document Type] [Person Name]" 
-- Keep the name between 2-5 words maximum
 - ALWAYS extract and include the person's name if mentioned in the document
 - ALWAYS include the document type (resume, invoice, contract, certificate, declaration, etc.)
 - Don't include file extensions
