@@ -108,7 +108,7 @@ export function SearchResults({ folders, documents, isLoading, searchQuery }: Se
   const deleteDocumentsMutation = useMutation({
     mutationFn: async (documentIds: number[]) => {
       console.log('Frontend sending delete request for IDs:', documentIds);
-      const response = await apiRequest('DELETE', '/api/documents/bulk-delete', {
+      const response = await apiRequest('POST', '/api/documents/bulk-delete', {
         documentIds,
       });
       return response.json();

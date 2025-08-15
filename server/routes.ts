@@ -738,15 +738,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Bulk delete documents (protected route)
-  app.delete("/api/documents/bulk-delete", isAuthenticated, async (req: any, res) => {
+  // Bulk delete documents (protected route) - using POST to avoid issues with DELETE + body
+  app.post("/api/documents/bulk-delete", isAuthenticated, async (req: any, res) => {
     try {
       const { documentIds } = req.body;
       const userId = req.user.claims.sub;
       
-      console.log('Bulk delete request:', { documentIds, userId });
+      console.log('Bulk delete request - Raw body:', req.body);
+      console.log('Bulk delete request - documentIds:', documentIds, 'type:', typeof documentIds);
+      console.log('Bulk delete request - userId:', userId);
       
       if (!documentIds || !Array.isArray(documentIds) || documentIds.length === 0) {
+        console.log('Invalid documentIds provided');
         return res.status(400).json({ message: "No document IDs provided" });
       }
 
