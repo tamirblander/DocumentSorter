@@ -32,22 +32,22 @@ IMPORTANT:
 
 If there are existing folders that could fit this document, you MUST use one of them instead of creating a new folder. Only create a new folder if none of the existing folders are appropriate.
 
-${existingFolders.length > 0 ? `\nEXISTING FOLDERS:\n${existingFolders.map(f => `- "${f.name}" (${f.color})`).join('\n')}\n\nYou should STRONGLY prefer using one of these existing folders if the document fits. For example, if there's already a "Resumes" or "קורות חיים" folder and this document is a resume or CV, use that folder.` : ''}
+${existingFolders.length > 0 ? `\nEXISTING FOLDERS:\n${existingFolders.map(f => `- "${f.name}" (${f.color})`).join('\n')}\n\nYou should STRONGLY prefer using one of these existing folders if the document fits. For example, if there's already a "John Mayer" or "יונתן כהן" folder and this document include their names, use that folder.` : ''}
 
-Consider these available document categories:
+Consider these available categories that can help you map names for folders and document. please use one of these categories if the document fits. for example if the category is a name and you see this name in the context - give it more wheight in your naming decision. categories are:
 ${categories.map(cat => `- ${cat.name} (${cat.color})`).join('\n')}
 
 Respond with JSON in this exact format:
 {
   "category": "Brief category description",
   "confidence": 0.95,
-  "folderName": "Descriptive folder name (in document's language)",
+  "folderName": "Descriptive folder name (should be similar exactly to one of the names from the list if there is a relevant one. if not you create a new one.)",
   "folderColor": "#1a73e8",
   "documentName": "Short intuitive name (in document's language)"
 }
 
 CRITICAL NAMING REQUIREMENTS:
-1. **PERSON'S NAME PRIORITY**: Always include the person's name when identifiable from the document
+1. **PERSON'S NAME PRIORITY**: Always include the person's name when identifiable from the document. 
 2. **DOCUMENT TYPE**: Always include the document type (e.g., resume, invoice, contract, certificate, etc.)
 3. **FOLDER STRATEGY**: If multiple documents belong to the same person, create/use a person-specific folder
 
@@ -57,7 +57,7 @@ DOCUMENT NAMING RULES:
 - ALWAYS include the document type (resume, invoice, contract, certificate, declaration, etc.)
 - Don't include file extensions
 - English examples: "John Smith Resume", "Sarah Connor Contract", "Medical Certificate David Lee", "Tax Invoice ABC Corp"
-- Hebrew examples: "קורות חיים יוסי כהן", "חוזה דוד לוי", "תעודה רפואית רחל כהן", "חשבונית מס חברת אבג"
+- Hebrew examples: "קורות חיים יוסי כהן", "חוזה שכירות דוד לוי", "תעודה רפואית רחל כהן", "חשבונית מס חברת אבג"
 - CRITICAL: Match the language of the document content
 
 FOLDER NAMING STRATEGY:
