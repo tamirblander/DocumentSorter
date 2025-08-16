@@ -442,7 +442,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           } else {
             // Get fresh folder list for each file to include any folders created by previous files
             const currentFolders = await storage.getAllFolders(userId);
-            const folderInfo = currentFolders.map(f => ({ name: f.name, color: f.color }));
+            // Filter out "Unrecognized" folder from AI consideration - we don't want AI to choose it
+            const folderInfo = currentFolders
+              .filter(f => f.name !== "Unrecognized")
+              .map(f => ({ name: f.name, color: f.color }));
             
             // Categorize document using OpenAI with current folder context and user categories
             const categoryInfo = categories.map(c => ({ name: c.name, color: c.color }));

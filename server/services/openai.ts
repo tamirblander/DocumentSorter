@@ -33,7 +33,7 @@ IMPORTANT:
 - If the document is in English, create English folder and document names
 - Preserve the original language of the document in your response
 
-If there are existing folders that could fit this document, you MUST use one of them instead of creating a new folder. Only create a new folder if none of the existing folders are appropriate.
+If there are existing folders that could fit this document use one of them. if no folder and no category - give a relevant new folder name. *only* when you can't recognize any reasobable text - use "Unrecognized".
 
 ${existingFolders.length > 0 ? `\nEXISTING FOLDERS:\n${existingFolders.map(f => `- "${f.name}" (${f.color})`).join('\n')}\n\nYou should STRONGLY prefer using one of these existing folders if the document fits. For example, if there's already a "John Mayer" or "יונתן כהן" folder and this document include their names, use that folder.` : ''}
 
@@ -44,7 +44,7 @@ Respond with JSON in this exact format:
 {
   "category": "Brief category description",
   "confidence": 0.95,
-  "folderName": "Descriptive folder name (should be similar exactly to one of the names from the list if there is a relevant one. if not you create a new one.)",
+  "folderName": "Descriptive folder name (should be similar exactly to one of the names from the list if there is a relevant one. if not - create a new one as i explained.)",
   "folderColor": "#1a73e8",
   "documentName": "Short intuitive name (in document's language)"
 }
