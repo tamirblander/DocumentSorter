@@ -33,7 +33,7 @@ IMPORTANT:
 - If the document is in English, create English folder and document names
 - Preserve the original language of the document in your response
 
-If there are existing folders that could fit this document use one of them. if no folder and no category - give a relevant new folder name. *only* when you can't recognize any reasobable text - use "Unrecognized".
+If there are existing folders that could fit this document use one of them. if no folder and no category - give a relevant new folder name. *only* when you can't recognize any reasobable text - use "Unrecognized" with this color: "#6c757d".
 
 ${existingFolders.length > 0 ? `\nEXISTING FOLDERS:\n${existingFolders.map(f => `- "${f.name}" (${f.color})`).join('\n')}\n\nYou should STRONGLY prefer using one of these existing folders if the document fits. For example, if there's already a "John Mayer" or "יונתן כהן" folder and this document include their names, use that folder.` : ''}
 
