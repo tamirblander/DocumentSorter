@@ -290,7 +290,7 @@ export function UploadModal({ isOpen, onClose, onUploadStart, onUploadSuccess, o
                 <div className="flex items-center space-x-2 pt-4 border-t border-gray-200">
                   <Scan className="w-4 h-4 text-green-600" />
                   <p className="text-sm text-green-700 font-medium">
-                    OCR enabled for all documents
+                    OCR enabled for scanned documents
                   </p>
                 </div>
               )}

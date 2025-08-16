@@ -41,19 +41,19 @@ Respond with JSON in this exact format:
 {
   "category": "Brief category description",
   "confidence": 0.95,
-  "folderName": "Descriptive folder name from existing folders or a new one if non is relevant(in document's language)",
+  "folderName": "Descriptive folder name (in document's language)",
   "folderColor": "#1a73e8",
   "documentName": "Short intuitive name (in document's language)"
 }
 
 CRITICAL NAMING REQUIREMENTS:
-1. **PERSON'S NAME PRIORITY**: Always include the person's name when identifiable from the document. use the most prominent name mentioned in the document. 
+1. **PERSON'S NAME PRIORITY**: Always include the person's name when identifiable from the document
 2. **DOCUMENT TYPE**: Always include the document type (e.g., resume, invoice, contract, certificate, etc.)
-3. **FOLDER STRATEGY**: If the document belongs to the a person with an existing folder use this folder. If not, create a new folder with the person's name. 
+3. **FOLDER STRATEGY**: If multiple documents belong to the same person, create/use a person-specific folder
 
 DOCUMENT NAMING RULES:
 - Format: "[Person Name] [Document Type]" or "[Document Type] [Person Name]" 
-- ALWAYS extract and include the person's name if mentioned in the document. if there are multiple names, use the most prominent one, if you can't determine the most prominent one, use the first name mentioned.
+- ALWAYS extract and include the person's name if mentioned in the document
 - ALWAYS include the document type (resume, invoice, contract, certificate, declaration, etc.)
 - Don't include file extensions
 - English examples: "John Smith Resume", "Sarah Connor Contract", "Medical Certificate David Lee", "Tax Invoice ABC Corp"
@@ -89,7 +89,7 @@ Confidence should be between 0.1 and 1.0 based on how certain you are about the 
       ],
       response_format: { type: "json_object" },
       max_tokens: 200,
-      temperature: 0.3,
+      temperature: 0.7,
     });
 
     const result = JSON.parse(response.choices[0].message.content || "{}");

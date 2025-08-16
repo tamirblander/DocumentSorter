@@ -408,20 +408,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
           let categoryResult: any;
 
           if (ocrEnabled) {
-            // When OCR is enabled, ALWAYS use OCR regardless of whether file is readable
-            console.log(`OCR is enabled - using Mistral OCR for ${file.originalname}...`);
-            try {
-              extractedText = await OCRService.extractTextFromScannedPDF(file.path);
-              console.log(`Mistral OCR completed for ${file.originalname}, extracted ${extractedText.length} characters`);
-            } catch (ocrError) {
-              console.error(`Mistral OCR failed for ${file.originalname}:`, ocrError);
-              // If OCR fails, fall back to regular extraction if available, otherwise mark as unrecognized
-              if (!needsOCR && extractedText && extractedText.length > 0) {
-                console.log(`Falling back to regular text extraction for ${file.originalname}`);
-              } else {
+            if (needsOCR || await OCRService.isScannedPDF(extractedText)) {
+              console.log(`Document ${file.originalname} appears to be scanned, using Mistral OCR...`);
+              try {
+                extractedText = await OCRService.extractTextFromScannedPDF(file.path);
+                console.log(`Mistral OCR completed for ${file.originalname}, extracted ${extractedText.length} characters`);
+              } catch (ocrError) {
+                console.error(`Mistral OCR failed for ${file.originalname}:`, ocrError);
+                // If OCR fails, place in unrecognized folder
                 isUnrecognized = true;
                 extractedText = `[Failed to extract text using Mistral OCR: ${ocrError}]`;
               }
+            } else {
+              console.log(`Document ${file.originalname} has searchable text, skipping OCR`);
             }
           } else if (needsOCR || !extractedText || extractedText.length === 0) {
             // OCR is disabled but the document needs it - mark as unrecognized
