@@ -447,22 +447,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Categorize document using OpenAI with current folder context and user categories
             const categoryInfo = categories.map(c => ({ name: c.name, color: c.color }));
             try {
+              console.log(`Starting AI categorization for ${file.originalname} with ${extractedText.length} characters of extracted text`);
+              console.log(`Available folders: ${folderInfo.map(f => f.name).join(', ')}`);
+              console.log(`Available categories: ${categoryInfo.map(c => c.name).join(', ')}`);
+              
               categoryResult = await categorizeDocument(extractedText, folderInfo, categoryInfo);
+              
+              console.log(`AI categorization successful for ${file.originalname}:`, {
+                category: categoryResult.category,
+                folderName: categoryResult.folderName,
+                documentName: categoryResult.documentName,
+                confidence: categoryResult.confidence
+              });
               
               // Find or create folder
               folder = await storage.getFolderByName(categoryResult.folderName, userId);
               if (!folder) {
+                console.log(`Creating new folder: ${categoryResult.folderName} with color ${categoryResult.folderColor}`);
                 folder = await storage.createFolder({
                   name: categoryResult.folderName,
                   color: categoryResult.folderColor,
                   userId,
                 });
+              } else {
+                console.log(`Using existing folder: ${folder.name}`);
               }
 
               // Create document name with AI-generated name
               documentName = categoryResult.documentName + '.pdf';
             } catch (aiError) {
               console.error(`AI categorization failed for ${file.originalname}:`, aiError);
+              console.error(`Error details:`, {
+                message: (aiError as Error).message,
+                stack: (aiError as Error).stack,
+                extractedTextLength: extractedText.length,
+                extractedTextPreview: extractedText.substring(0, 200)
+              });
               // If AI categorization fails, also place in unrecognized folder
               folder = await storage.getOrCreateUnrecognizedFolder(userId);
               documentName = file.originalname;

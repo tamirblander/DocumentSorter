@@ -15,6 +15,9 @@ export interface CategoryResult {
 
 export async function categorizeDocument(extractedText: string, existingFolders: Array<{name: string, color: string}> = [], categories: Array<{name: string, color: string}> = []): Promise<CategoryResult> {
   try {
+    console.log(`OpenAI categorization - Text length: ${extractedText.length}, Folders: ${existingFolders.length}, Categories: ${categories.length}`);
+    console.log(`OpenAI API Key available: ${!!process.env.OPENAI_API_KEY || !!process.env.OPENAI_API_KEY_ENV_VAR}`);
+    
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
       messages: [
@@ -61,12 +64,13 @@ DOCUMENT NAMING RULES:
 - CRITICAL: Match the language of the document content
 
 FOLDER NAMING STRATEGY:
-- If you identify a person's name in the document, strongly consider creating a folder named after that person
-- Look for existing folders with person names - if a folder exists for this person, use it
+- If you identify a person's name in the document, strongly consider creating a folder named after that person.
+- Look for existing folders with person names - if a folder exists for this person, use it.
 - Person folders should be named simply with the person's full name
 - English examples: "John Smith", "Sarah Connor", "David Lee"
 - Hebrew examples: "יוסי כהן", "דוד לוי", "רחל כהן"
-- Only use category-based folders (like "Resumes", "Contracts") if no person name is identifiable
+- Only use category-based folders (like "Resumes", "Contracts") if no person name is identifiable.
+- if no person name is identifiable, use either one of the categories names, if there are no categories names, create a new folder name based on the document content. for example: "חשבוניות מס" or "Tax Invoices"
 
 FOLDER COLOR SELECTION:
 - If using an existing folder, you MUST use that folder's exact color
@@ -92,10 +96,20 @@ Confidence should be between 0.1 and 1.0 based on how certain you are about the 
       temperature: 0.7,
     });
 
+    console.log(`OpenAI response received:`, response.choices[0].message.content);
+    
     const result = JSON.parse(response.choices[0].message.content || "{}");
+    console.log(`Parsed OpenAI result:`, result);
 
     // Validate the response
     if (!result.category || !result.folderName || !result.confidence || !result.documentName) {
+      console.error(`OpenAI response validation failed:`, {
+        hasCategory: !!result.category,
+        hasFolderName: !!result.folderName,
+        hasConfidence: !!result.confidence,
+        hasDocumentName: !!result.documentName,
+        fullResult: result
+      });
       throw new Error("Invalid response format from OpenAI");
     }
 
