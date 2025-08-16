@@ -275,7 +275,7 @@ export default function Home({ onUploadProgress }: HomeProps) {
             </div>
 
             {/* OCR Toggle */}
-            <div className="flex items-center space-x-2 bg-white rounded-lg border border-gray-300 px-3 py-2">
+            <div className="flex items-center space-x-2 bg-white rounded-lg border border-gray-300 px-3 py-2" title="When enabled, OCR will be used for all uploaded documents">
               <Scan className="w-4 h-4 text-gray-600" />
               <Label htmlFor="main-ocr-toggle" className="text-sm font-medium text-gray-700">
                 OCR
